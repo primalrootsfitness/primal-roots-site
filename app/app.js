@@ -165,6 +165,10 @@
       D.workouts.find(function (w) { return !isDone(w.id); }) || D.workouts[0];
   }
   function isDone(wid) { return S.data.completions.some(function (c) { return c.workout_id === wid; }); }
+  function textCard() {
+    var num = COACH.phone.replace(/[^0-9]/g, '');
+    return '<a class="card tap textwade" href="sms:+1' + num + '" style="text-decoration:none;color:inherit"><div class="row"><div><p class="label">Questions?</p><h3>Text ' + COACH.name + '</h3><p class="muted small">' + COACH.phone + ' · scheduling, questions, anything</p></div><span class="chip solid">Text</span></div></a>';
+  }
   function clientToday() {
     var D = S.data, c = D.client, st = sessionStats(D.sessions), w = todayWorkout();
     var left = c.sessions_per_month != null ? Math.max(0, c.sessions_per_month - st.used) : '—';
@@ -178,7 +182,7 @@
       '<div class="stats"><div class="stat"><b>' + left + '</b><span>Sessions left</span></div><div class="stat"><b>' + st.rolled + '</b><span>Rolled over</span></div><div class="stat"><b>' + doneN + '/' + D.workouts.length + '</b><span>Workouts this week</span></div></div>' +
       habitsCard() +
       '<button class="card tap" data-go="checkin"><div class="row"><div><p class="label">Daily check-in</p><h3>' + (D.todayCheckin ? 'Checked in today' : 'How are you feeling?') + '</h3></div><span class="chip ' + (D.todayCheckin ? 'ok' : 'warn') + '">' + (D.todayCheckin ? 'Done' : '30 sec') + '</span></div></button>' +
-      (last ? '<button class="card tap" data-tab="chat"><p class="label">Latest message</p><p>' + esc(last.body) + '</p><p class="muted small">' + (last.sender === 'coach' ? COACH.name : 'You') + ' · ' + esc(fmtDay(last.created_at)) + '</p></button>' : '');
+      (CHAT_ON ? (last ? '<button class="card tap" data-tab="chat"><p class="label">Latest message</p><p>' + esc(last.body) + '</p><p class="muted small">' + (last.sender === 'coach' ? COACH.name : 'You') + ' · ' + esc(fmtDay(last.created_at)) + '</p></button>' : '') : textCard());
   }
   function clientTrain() {
     var D = S.data, p = D.program;
@@ -258,7 +262,7 @@
   function clientMe() {
     var D = S.data, c = D.client, st = sessionStats(D.sessions), ps = payStatus(D.payments, c);
     var wts = D.checkins.filter(function (x) { return x.weight != null; }).map(function (x) { return +x.weight; });
-    return '<div class="row"><div><p class="label">Your plan</p><h2>' + esc(c.plan || 'Coaching') + '</h2></div>' + (ps ? '<span class="chip ' + (ps === 'Paid' ? 'ok' : 'warn') + '">' + (ps === 'Paid' ? 'Paid this month' : 'Payment due') + '</span>' : '') + '</div>' +
+    return (CHAT_ON ? '' : textCard()) + '<div class="row"><div><p class="label">Your plan</p><h2>' + esc(c.plan || 'Coaching') + '</h2></div>' + (ps ? '<span class="chip ' + (ps === 'Paid' ? 'ok' : 'warn') + '">' + (ps === 'Paid' ? 'Paid this month' : 'Payment due') + '</span>' : '') + '</div>' +
       '<div class="stats"><div class="stat"><b>' + (c.sessions_per_month != null ? Math.max(0, c.sessions_per_month - st.used) : '—') + '</b><span>Sessions left</span></div><div class="stat"><b>' + (c.sessions_per_month != null ? c.sessions_per_month : '—') + '</b><span>Per month</span></div><div class="stat"><b>' + (c.monthly_price != null ? money(c.monthly_price) : '—') + '</b><span>Per month</span></div></div>' +
       '<a class="btn block" href="' + COACH.bookingLink + '" target="_blank" rel="noopener">Book a session</a>' +
       '<div class="card"><p class="label">Progress</p><div class="row"><h3>Bodyweight</h3>' + (wts.length > 1 ? '<span class="chip">' + (wts[wts.length - 1] - wts[0] > 0 ? '+' : '') + (wts[wts.length - 1] - wts[0]).toFixed(1) + ' lb</span>' : '') + '</div>' + spark(wts) + '</div>' +
@@ -337,7 +341,7 @@
       return { c: c, why: why }; }).filter(function (x) { return x.why.length; });
     var unread = Object.keys(D.unread).reduce(function (a, k) { return a + D.unread[k]; }, 0);
     return '<div><p class="label">' + esc(fmtDay(NOW)) + '</p><h2>Coach dashboard</h2></div>' +
-      '<div class="stats"><div class="stat"><b>' + active.length + '</b><span>Active clients</span></div><div class="stat"><b>' + up.length + '</b><span>Sessions next 7 days</span></div><div class="stat"><b>' + unread + '</b><span>Unread messages</span></div></div>' +
+      '<div class="stats"><div class="stat"><b>' + active.length + '</b><span>Active clients</span></div><div class="stat"><b>' + up.length + '</b><span>Sessions next 7 days</span></div>' + (CHAT_ON ? '<div class="stat"><b>' + unread + '</b><span>Unread messages</span></div>' : '') + '</div>' +
       (D.clients.length ? '' : '<div class="empty"><h3>Add your first client</h3><p class="small">Add them with the email they\'ll sign in with. When they go to primalroots.fit/app and sign in, their account connects automatically.</p><button class="btn" data-go="addclient">+ Add client</button></div>') +
       (flags.length ? '<div class="card"><p class="label">Needs attention</p>' + flags.map(function (x) { return '<button class="li tap" data-client="' + x.c.id + '"><span><b>' + esc(x.c.full_name) + '</b><br><span class="small muted">' + esc(x.why.join(' · ')) + '</span></span><span class="chip warn">Open</span></button>'; }).join('') + '</div>' : '') +
       '<div class="card"><div class="row"><p class="label">Upcoming sessions</p><button class="btn ghost mini" data-tab="schedule">Schedule</button></div>' + (up.length ? '<div class="list">' + up.map(function (s) { var c = cById(s.client_id) || { full_name: '?' }; return '<button class="li tap" data-client="' + s.client_id + '"><span><b>' + esc(c.full_name) + '</b><br><span class="small muted">' + esc(c.plan || '') + '</span></span><span class="small" style="text-align:right">' + esc(fmtDay(s.starts_at)) + '<br>' + esc(fmtTime(s.starts_at)) + '</span></button>'; }).join('') + '</div>' : '<p class="muted small">No sessions in the next 7 days.</p>') + '</div>' +
@@ -384,7 +388,7 @@
   function coachClient() {
     var d = S.data.detail; if (!d) return '<div class="loading">Loading…</div>';
     var c = d.client, m = clientMeta(c), tab = S.ctab || 'overview';
-    var tabs = [['overview', 'Overview'], ['training', 'Training'], ['nutrition', 'Nutrition'], ['sessions', 'Sessions'], ['money', 'Payments'], ['notes', 'Notes'], ['chat', 'Messages'], ['docs', 'Paperwork'], ['edit', 'Edit']];
+    var tabs = [['overview', 'Overview'], ['training', 'Training'], ['nutrition', 'Nutrition'], ['sessions', 'Sessions'], ['money', 'Payments'], ['notes', 'Notes']].concat(CHAT_ON ? [['chat', 'Messages']] : []).concat([['docs', 'Paperwork'], ['edit', 'Edit']]);
     var head = '<div class="row"><div><p class="label">' + esc(c.plan || 'No plan') + ' · ' + esc(c.status) + '</p><h2>' + esc(c.full_name) + '</h2><p class="muted small">' + esc(c.email) + (c.phone ? ' · ' + esc(c.phone) : '') + '</p></div><span class="avatar">' + esc((c.first_name || c.full_name)[0]) + '</span></div>' +
       (c.parq_status === 'Needs clearance' ? '<div class="flag"><b>PAR-Q:</b> needs physician clearance (Form 5) before training.</div>' : '') +
       (c.profile_id ? '' : '<div class="flag" style="border-color:var(--gold);background:#fbf6e6">Not signed in yet. Tell them to go to <b>primalroots.fit/app</b> and sign in with <b>' + esc(c.email) + '</b>.</div>') +
@@ -716,8 +720,10 @@
   }
 
   /* ---------- shell ---------- */
-  var CLIENT_TABS = [['today', 'Today', 'today'], ['train', 'Train', 'train'], ['food', 'Food', 'food'], ['chat', 'Chat', 'chat'], ['me', 'Me', 'me']];
-  var COACH_TABS = [['today', 'Today', 'today'], ['clients', 'Clients', 'clients'], ['library', 'Library', 'train'], ['schedule', 'Schedule', 'cal'], ['inbox', 'Inbox', 'chat']];
+  /* In-app messaging is off until the App Store app can send notifications. Set CHAT_ON = true to bring it back. */
+  var CHAT_ON = false;
+  var CLIENT_TABS = CHAT_ON ? [['today', 'Today', 'today'], ['train', 'Train', 'train'], ['food', 'Food', 'food'], ['chat', 'Chat', 'chat'], ['me', 'Me', 'me']] : [['today', 'Today', 'today'], ['train', 'Train', 'train'], ['food', 'Food', 'food'], ['me', 'Me', 'me']];
+  var COACH_TABS = CHAT_ON ? [['today', 'Today', 'today'], ['clients', 'Clients', 'clients'], ['library', 'Library', 'train'], ['schedule', 'Schedule', 'cal'], ['inbox', 'Inbox', 'chat']] : [['today', 'Today', 'today'], ['clients', 'Clients', 'clients'], ['library', 'Library', 'train'], ['schedule', 'Schedule', 'cal']];
   function loginScreen() {
     return '<div class="login">' + MARK + '<div><p class="label">Primal Roots</p><h2>Sign in</h2><p class="muted">Enter your email and we\'ll send you a sign-in link. No password needed.</p></div>' +
       (S.linkSent ? '<div class="card"><p class="ok">Check your email.</p><p>We sent a sign-in link to <b>' + esc(S.linkSent) + '</b>. Open it on this device. It can take a minute, and check spam if you don\'t see it.</p><button class="btn ghost" data-act="resetlogin">Use a different email</button></div>'

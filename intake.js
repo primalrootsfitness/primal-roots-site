@@ -1,7 +1,7 @@
 /* Primal Roots intake form. Submissions go to a Google Apps Script web app that saves a PDF to Drive and emails it. */
 (function () {
   var ENDPOINT = 'https://script.google.com/macros/s/AKfycbzJ8XXeBXqE8PCG6k2Ytm6TsS_Jnh88CuYnfTv53w9aW-g5kysi2GxMZOEUKf8kNv6wLQ/exec';
-  var LLC_NAME = '[LLC legal name]';
+  var LLC_NAME = 'Primal Roots Fitness LLC';
   var STORE = 'pr-intake-draft-v1';
 
   var YN = ['Yes', 'No'];

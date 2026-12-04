@@ -1,0 +1,19 @@
+# Keeps the free Supabase project from pausing for inactivity.
+# Runs every 3 days and makes two small read requests. No secrets needed:
+# the key below is the public "publishable" key already used by the app.
+name: Supabase keep-alive
+on:
+  schedule:
+    - cron: "17 16 */3 * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase
+        env:
+          URL: https://rzlobdptknxstdsvgcuu.supabase.co
+          KEY: sb_publishable_QU2hnK0GW7MYSp15iOwf_g_0eWjtjB5
+        run: |
+          curl -sS -o /dev/null -w "auth: %{http_code}\n" "$URL/auth/v1/health" -H "apikey: $KEY"
+          curl -sS -o /dev/null -w "db: %{http_code}\n" "$URL/rest/v1/exercise_library?select=id&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $KEY"

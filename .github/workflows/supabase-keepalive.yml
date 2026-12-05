@@ -1,10 +1,10 @@
 # Keeps the free Supabase project from pausing for inactivity.
-# Runs every 3 days and makes two small read requests. No secrets needed:
+# Runs every day and makes two small read requests. No secrets needed:
 # the key below is the public "publishable" key already used by the app.
 name: Supabase keep-alive
 on:
   schedule:
-    - cron: "17 16 */3 * *"
+    - cron: "17 16 * * *"
   workflow_dispatch:
 jobs:
   ping:

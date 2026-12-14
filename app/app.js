@@ -836,7 +836,9 @@
       (S.linkSent ? '<div class="card"><p class="ok">Check your email.</p><p>We sent a sign-in email to <b>' + esc(S.linkSent) + '</b>. Enter the code from it below' + (IS_NATIVE ? '' : ', or tap the link in it on this device') + '. Check spam if you don\'t see it.</p>' +
         '<form class="form" id="codeform"><div class="fld"><label for="otp">Code</label><input id="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" required placeholder="123456" style="font-size:22px;letter-spacing:.2em"></div><p class="err" id="cerr" hidden></p><button class="btn block" type="submit">Sign in</button></form>' +
         '<button class="btn ghost" data-act="resetlogin">Use a different email</button></div>'
-        : '<form class="form" id="loginform"><div class="fld"><label for="em">Email</label><input id="em" type="email" autocomplete="email" required placeholder="you@example.com"></div><p class="err" id="lerr" hidden></p><button class="btn block" type="submit">Send sign-in code</button></form>') +
+        : '<form class="form" id="loginform"><div class="fld"><label for="em">Email</label><input id="em" type="email" autocomplete="email" required placeholder="you@example.com"></div><p class="err" id="lerr" hidden></p><button class="btn block" type="submit">Send sign-in code</button></form>' +
+        (S.pwMode ? '<form class="form" id="pwform"><div class="fld"><label for="pem">Email</label><input id="pem" type="email" autocomplete="email" required></div><div class="fld"><label for="ppw">Password</label><input id="ppw" type="password" autocomplete="current-password" required></div><p class="err" id="perr" hidden></p><button class="btn ghost block" type="submit">Sign in with password</button></form>'
+          : '<p class="small" style="text-align:center;margin:0"><button class="linkbtn" data-act="pwmode">Sign in with a password instead</button></p>')) +
       (IS_NATIVE ? '<p class="muted small">Sign in with the email you used to join. Questions? Text ' + COACH.phone + '.</p></div>' : '<p class="muted small">Not a member yet? <a href="' + MEMBER.joinUrl + '">Join the Primal Roots library</a> or <a href="/book.html">book a free intro session</a>. Questions? Call or text ' + COACH.phone + '.</p></div>');
   }
   function title() {
@@ -881,6 +883,12 @@
       btn.disabled = true; btn.textContent = 'Sending…';
       try { await sendLink(em); S.linkSent = em; draw(); }
       catch (x) { err.textContent = x.message || 'Could not send the code. Check the email and try again.'; err.hidden = false; btn.disabled = false; btn.textContent = 'Send sign-in code'; }
+      return;
+    }
+    if (f.id === 'pwform') {
+      var perr = document.getElementById('perr'), pbtn = f.querySelector('button'); pbtn.disabled = true;
+      var pr = await sb.auth.signInWithPassword({ email: val('pem'), password: document.getElementById('ppw').value });
+      if (pr.error) { perr.textContent = 'Email or password is wrong.'; perr.hidden = false; pbtn.disabled = false; }
       return;
     }
     if (f.id === 'codeform') {
@@ -931,6 +939,7 @@
         case 'back': if (S.sub) S.sub = null; else S.chatWith = null; window.scrollTo(0, 0); return draw();
         case 'signout': await sb.auth.signOut(); S.session = null; S.linkSent = null; return draw();
         case 'resetlogin': S.linkSent = null; return draw();
+        case 'pwmode': S.pwMode = true; return draw();
         /* member library */
         case 'msec': S.mSec = d.v || null; S.mFocus = null; window.scrollTo(0, 0); return draw();
         case 'mfocus': S.mFocus = d.v || null; return draw();

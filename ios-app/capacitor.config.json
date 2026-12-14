@@ -1,0 +1,7 @@
+{
+  "appId": "fit.primalroots.app",
+  "appName": "Primal Roots",
+  "webDir": "www",
+  "backgroundColor": "#FFFFFF",
+  "ios": { "contentInset": "never", "limitsNavigationsToAppBoundDomains": false }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "primal-roots-ios",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "copy": "rm -rf www && mkdir -p www && cp ../app/index.html ../app/app.js ../app/app.css ../app/icon.svg ../app/icon-180.png ../app/icon-192.png ../app/icon-512.png ../app/manifest.webmanifest www/",
+    "icons": "npx @capacitor/assets generate --ios",
+    "sync": "npm run copy && npx cap sync ios",
+    "open": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/ios": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/assets": "^3.0.5"
+  }
+}

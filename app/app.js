@@ -595,6 +595,7 @@
   function videoEmbed(url) {
     url = safeUrl(url); var m;
     if (!url) return '<div class="vid none"><span>Video coming soon</span></div>';
+    if ((m = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/))) return vframe('https://www.youtube-nocookie.com/embed/' + m[1] + '?rel=0&modestbranding=1&playsinline=1');
     if ((m = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/))) return vframe('https://drive.google.com/file/d/' + m[1] + '/preview');
     if (/(iframe|player)\.mediadelivery\.net\/(embed|play)\//.test(url)) return vframe(url.replace('/play/', '/embed/'));
     if (/\.(mp4|mov|m4v|webm)(\?|#|$)/i.test(url)) return '<div class="vid"><video src="' + esc(url) + '" controls playsinline preload="metadata"></video></div>';
@@ -704,7 +705,7 @@
       '<div class="fld"><label for="lb_focus">Focus (optional)</label><input id="lb_focus" value="' + esc(e.focus || '') + '" placeholder="Chest, Back, Glutes, Hamstrings…"></div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div class="fld"><label for="lb_sets">Sets</label><input id="lb_sets" inputmode="numeric" value="' + esc(e.default_sets || 3) + '"></div><div class="fld"><label for="lb_reps">Reps</label><input id="lb_reps" value="' + esc(e.default_reps || '') + '" placeholder="10"></div><div class="fld"><label for="lb_load">Load</label><input id="lb_load" value="' + esc(e.default_load || '') + '" placeholder="16 kg"></div></div>' +
       '<div class="fld"><label for="lb_cues">Coaching cues</label><textarea id="lb_cues" rows="3">' + esc(e.cues || '') + '</textarea></div>' +
-      '<div class="fld"><label for="lb_vid">Demo video link</label><input id="lb_vid" value="' + esc(e.video_url || '') + '" placeholder="Google Drive, Bunny or .mp4 link"></div>' +
+      '<div class="fld"><label for="lb_vid">Demo video link</label><input id="lb_vid" value="' + esc(e.video_url || '') + '" placeholder="YouTube (unlisted), Google Drive or Bunny link"></div>' +
       '<button class="btn block" data-act="savelib" data-id="' + (e.id || '') + '">Save exercise</button>' +
       (e.id ? '<button class="x" style="width:auto;padding:0 10px;justify-self:start" data-act="dellib" data-id="' + e.id + '">Delete from library</button>' : '') + '</div>';
   }

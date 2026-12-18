@@ -1,0 +1,44 @@
+# Builds the Primal Roots iPhone app in the cloud and sends it to TestFlight / App Store Connect.
+# Run it from codemagic.io: Start new build -> workflow "Primal Roots iOS".
+workflows:
+  ios-release:
+    name: Primal Roots iOS
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    working_directory: ios-app
+    integrations:
+      app_store_connect: Primal Roots ASC   # must match the API key name you add in Codemagic
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: fit.primalroots.app
+      node: 20
+      xcode: latest
+    scripts:
+      - name: Install packages
+        script: npm install
+      - name: Copy the web app in
+        script: npm run copy
+      - name: Create the iOS project
+        script: npx cap add ios --packagemanager SPM
+      - name: App icons and splash
+        script: npx @capacitor/assets generate --ios
+      - name: Sync
+        script: npx cap sync ios
+      - name: Build number and settings
+        script: |
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/g" ios/App/App.xcodeproj/project.pbxproj
+          sed -i '' "s/MARKETING_VERSION = [0-9.]*;/MARKETING_VERSION = 1.0;/g" ios/App/App.xcodeproj/project.pbxproj
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" ios/App/App/Info.plist || true
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Primal Roots" ios/App/App/Info.plist || true
+      - name: Code signing
+        script: xcode-project use-profiles --project ios/App/App.xcodeproj
+      - name: Build the app
+        script: xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - ios-app/build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

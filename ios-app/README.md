@@ -8,8 +8,8 @@ Build it on a Mac with Xcode installed (free from the Mac App Store).
 2. `git clone https://github.com/primalrootsfitness/primal-roots-site.git && cd primal-roots-site/ios-app`
 3. `npm install`
 4. `npm run copy`
-5. `npx cap add ios`
-6. `npm run icons` (makes every icon size from assets/icon.png)
+5. `npx cap add ios --packagemanager SPM`
+6. `npm run icons` (makes every icon size from assets/icon-only.png)
 7. `npx cap sync ios`
 8. `npm run open` opens Xcode.
 

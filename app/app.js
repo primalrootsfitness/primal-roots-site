@@ -365,11 +365,14 @@
   }
   function coachClients() {
     var D = S.data;
+    var former = D.clients.filter(function (c) { return c.status === 'Former'; });
+    var shown = S.showFormer ? D.clients : D.clients.filter(function (c) { return c.status !== 'Former'; });
     return '<div class="row"><div><p class="label">Roster</p><h2>Clients</h2></div><button class="btn mini" data-go="addclient">+ Add</button></div>' +
-      (D.clients.length ? '<div class="list">' + D.clients.map(function (c) {
+      (shown.length ? '<div class="list">' + shown.map(function (c) {
         var m = clientMeta(c), chip = c.parq_status === 'Needs clearance' ? ['warn', 'Clearance'] : c.status !== 'Active' ? ['', c.status] : m.pay === 'Paid' ? ['ok', 'Paid'] : m.pay === 'Due' ? ['warn', 'Due'] : ['', 'No payment'];
         return '<button class="li tap" data-client="' + c.id + '"><span style="display:flex;gap:12px;align-items:center"><span class="avatar">' + esc((c.first_name || c.full_name || '?')[0]) + '</span><span><b>' + esc(c.full_name) + '</b><br><span class="small muted">' + esc(c.plan || 'No plan set') + (c.sessions_per_month != null ? ' · ' + Math.max(0, c.sessions_per_month - m.st.used) + ' sessions left' : '') + (c.profile_id ? '' : ' · not signed in yet') + '</span></span></span><span class="chip ' + chip[0] + '">' + esc(chip[1]) + '</span></button>';
-      }).join('') + '</div>' : '<div class="empty">No clients yet.</div>');
+      }).join('') + '</div>' : '<div class="empty">No clients yet.</div>') +
+      (former.length ? '<p class="small" style="text-align:center"><button class="linkbtn" data-act="togformer">' + (S.showFormer ? 'Hide former clients' : 'Show former clients (' + former.length + ')') + '</button></p>' : '');
   }
   var PLANS = ['The Full Root', 'The Root', 'Custom', 'Coaching only', 'Plans only'];
   var TERMS = ['Month to month', '3-month prepaid', '6-month prepaid'];
@@ -438,7 +441,9 @@
       body = '<p class="muted small">Paste the Google Drive link to each signed form (from Primal Roots / Clients / ' + esc(c.full_name) + '). Clients can see these.</p>' +
         '<div class="ed"><div class="fld"><label for="dc_name">Document</label><select id="dc_name">' + ['Intake forms (Forms 1–4)', 'Client agreement (Form 7)', 'Physician clearance (Form 5)', 'Other'].map(function (o) { return '<option>' + o + '</option>'; }).join('') + '</select></div><div class="fld"><label for="dc_url">Link</label><input id="dc_url" placeholder="https://drive.google.com/…"></div><div class="fld"><label for="dc_date">Signed on</label><input id="dc_date" type="date" value="' + TODAY + '"></div><button class="btn mini" data-act="adddoc">Add document</button></div>' +
         '<div class="list">' + (d.documents.length ? d.documents.map(function (x) { return '<div class="li">' + (x.url ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.name) + '</a>' : esc(x.name)) + '<span class="muted small">' + (x.signed_on ? esc(fmtShort(x.signed_on)) : '') + '</span></div>'; }).join('') : '<p class="muted small" style="padding:12px 0">No documents linked yet.</p>') + '</div>';
-    } else if (tab === 'edit') body = clientForm(c);
+    } else if (tab === 'edit') body = clientForm(c) + (S.confirmDelClient === c.id
+      ? '<div class="card" style="border-color:#A4471E"><p class="label">Delete client</p><p>This permanently deletes <b>' + esc(c.full_name) + '</b> and all their workouts, check-ins, sessions, payments and notes. Their login stays, but they lose the coaching dashboard. This can\'t be undone. Tip: if you might need their waiver or payment records later, set Status to Former instead.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn ghost" data-act="delclientno">Keep</button><button class="btn" style="background:#A4471E;border-color:#A4471E" data-act="delclientyes" data-id="' + esc(c.id) + '">Delete forever</button></div></div>'
+      : '<p class="small" style="text-align:center;margin-top:14px"><button class="linkbtn" data-act="delclient" data-id="' + esc(c.id) + '">Delete this client</button></p>');
     return head + body;
   }
   function programEditor(d) {
@@ -955,6 +960,17 @@
           return;
         }
         case 'recheck': return start();
+        case 'togformer': S.showFormer = !S.showFormer; return draw();
+        case 'delclient': S.confirmDelClient = d.id; return draw();
+        case 'delclientno': S.confirmDelClient = null; return draw();
+        case 'delclientyes': {
+          t.disabled = true; t.textContent = 'Deleting…';
+          try { await q(sb.rpc('delete_client', { cid: String(d.id) })); }
+          catch (x) { t.disabled = false; t.textContent = 'Delete forever'; return toast(/delete_client|function/i.test(x.message || '') ? 'Run the latest Supabase setup SQL first, then try again.' : 'Could not delete: ' + (x.message || 'error')); }
+          D.clients = D.clients.filter(function (c) { return String(c.id) !== String(d.id); });
+          S.confirmDelClient = null; S.sub = null; S.tab = 'clients'; S.data.detail = null;
+          return toast('Client deleted.');
+        }
         case 'asmember': S.asMember = true; S.tab = 'library'; S.sub = null; S.mSec = null; S.mQ = ''; S.data.favs = S.data.favs || {}; window.scrollTo(0, 0); return draw();
         case 'exitmember': S.asMember = false; S.tab = 'library'; S.sub = null; window.scrollTo(0, 0); return draw();
         case 'delacct': S.confirmDel = true; return draw();

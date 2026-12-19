@@ -89,3 +89,28 @@ begin
 end $$;
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- 7) Deleting a client removes everything tied to them (workouts, check-ins, sessions, payments, notes...).
+do $$ declare r record; begin
+  for r in
+    select c.conname, c.conrelid::regclass as tbl, pg_get_constraintdef(c.oid) as def
+    from pg_constraint c
+    where c.contype = 'f' and c.connamespace = 'public'::regnamespace and c.confdeltype <> 'c'
+      and c.confrelid in (select oid from pg_class where relnamespace = 'public'::regnamespace and relname in ('clients','programs','workouts','exercises'))
+  loop
+    execute format('alter table %s drop constraint %I', r.tbl, r.conname);
+    execute format('alter table %s add constraint %I %s on delete cascade', r.tbl, r.conname,
+      regexp_replace(r.def, '\s+ON DELETE (SET NULL|SET DEFAULT|RESTRICT|NO ACTION)', '', 'i'));
+  end loop;
+end $$;
+
+create or replace function public.delete_client(cid text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from profiles where id = auth.uid() and role = 'coach') then
+    raise exception 'Only the coach can delete clients';
+  end if;
+  delete from clients where id::text = cid;
+end $$;
+revoke all on function public.delete_client(text) from public, anon;
+grant execute on function public.delete_client(text) to authenticated;

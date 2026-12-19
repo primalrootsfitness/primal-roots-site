@@ -695,7 +695,8 @@
       '<input id="libq" class="libsearch" type="search" placeholder="Search exercises" value="' + esc(S.libQ || '') + '" aria-label="Search exercises">' +
       '<div class="cats"><button class="chip' + (!f ? ' on' : '') + '" data-act="libcat" data-v="">All</button>' + CATS.map(function (c) { var n = lib.filter(function (e) { return e.category === c; }).length; return n ? '<button class="chip' + (f === c ? ' on' : '') + '" data-act="libcat" data-v="' + esc(c) + '">' + esc(c) + ' ' + n + '</button>' : ''; }).join('') + '</div>' +
       '<div class="list">' + (list.length ? list.map(function (e) { return '<button class="li tap" data-act="editlib" data-id="' + e.id + '"><span><b>' + esc(e.name) + '</b><br><span class="small muted">' + esc(e.category) + (e.focus ? ' · ' + esc(e.focus) : '') + (e.equipment ? ' · ' + esc(e.equipment) : '') + ' · ' + (e.default_sets || '') + ' × ' + esc(e.default_reps || '') + '</span></span>' + (e.video_url ? '<span class="chip ok">Video</span>' : '<span class="chip">No video</span>') + '</button>'; }).join('') : '<p class="muted small" style="padding:12px 0">' + (lib.length ? 'No exercises match.' : 'Your library is empty. Run the library setup code in Supabase, or add exercises with + New.') + '</p>') + '</div>' +
-      '<button class="btn ghost block" data-act="libimport">Import from spreadsheet</button>');
+      '<button class="btn ghost block" data-act="libimport">Import from spreadsheet</button>' +
+      '<button class="btn block" data-act="asmember">View as a Library member</button>');
   }
   function libForm() {
     var e = (S.data.library || []).find(function (x) { return x.id === S.libEditId; }) || {};
@@ -843,7 +844,7 @@
       (IS_NATIVE ? '<p class="muted small">Sign in with the email you used to join. Questions? Text ' + COACH.phone + '.</p></div>' : '<p class="muted small">Not a member yet? <a href="' + MEMBER.joinUrl + '">Join the Primal Roots library</a> or <a href="/book.html">book a free intro session</a>. Questions? Call or text ' + COACH.phone + '.</p></div>');
   }
   function title() {
-    if (S.role !== 'coach') { if (S.sub === 'ex') return 'Exercise'; if (!S.data.client) return S.access ? { library: 'Library', saved: 'Saved', me: 'Account' }[S.tab] || 'Primal Roots' : 'Primal Roots'; if (S.sub === 'workout') return 'Workout'; if (S.sub === 'checkin') return 'Check-in'; if (S.sub === 'addfood') return 'Food log';
+    if (S.role !== 'coach' || S.asMember) { if (S.sub === 'ex') return 'Exercise'; if (S.asMember || !S.data.client) return (S.access || S.asMember) ? { library: 'Library', saved: 'Saved', me: 'Account' }[S.tab] || 'Primal Roots' : 'Primal Roots'; if (S.sub === 'workout') return 'Workout'; if (S.sub === 'checkin') return 'Check-in'; if (S.sub === 'addfood') return 'Food log';
       return { today: 'Primal Roots', train: 'Train', library: 'Library', food: 'Food', chat: COACH.name, me: 'My plan' }[S.tab]; }
     if (S.sub === 'client') return 'Client'; if (S.sub === 'addclient') return 'Add client'; if (S.sub === 'libedit') return 'Exercise'; if (S.sub === 'libimport') return 'Import'; if (S.sub === 'tpledit') return 'Template'; if (S.sub === 'ptedit') return 'Program'; if (S.sub === 'assign') return 'Assign'; if (S.sub === 'foodedit') return 'Food'; if (S.sub === 'foodimport') return 'Import';
     if (S.tab === 'inbox' && S.chatWith) { var c = cById(S.chatWith); return c ? c.full_name : 'Chat'; }
@@ -852,16 +853,16 @@
   function draw() {
     if (S.loading) { root.innerHTML = '<div class="loading">Loading…</div>'; return; }
     if (!S.session) { root.innerHTML = loginScreen() + toastHtml(); return; }
-    var isCoach = S.role === 'coach', body;
-    var member = !isCoach && !S.data.client;
-    if (member) body = !S.access ? paywall() : S.sub === 'ex' ? exDetail(S.subId) : ({ library: memberLibrary, saved: savedView, me: memberMe })[S.tab]();
+    var isCoach = S.role === 'coach' && !S.asMember, body;
+    var member = !isCoach && (S.asMember || !S.data.client);
+    if (member) body = (S.asMember ? '<div class="card" style="background:var(--ink);color:#fff;border-color:var(--ink)"><div class="row"><p class="small" style="margin:0">Member preview: this is what Library members see.</p><button class="chip" data-act="exitmember" style="cursor:pointer;background:#fff">Exit</button></div></div>' : '') + (!S.access && !S.asMember ? paywall() : S.sub === 'ex' ? exDetail(S.subId) : ({ library: memberLibrary, saved: savedView, me: memberMe })[S.tab]());
     else if (!isCoach) body = S.sub === 'ex' ? exDetail(S.subId) : S.sub === 'workout' ? workoutDetail(S.subId) : S.sub === 'checkin' ? checkinScreen() : S.sub === 'addfood' ? addFood() :
       ({ today: clientToday, train: clientTrain, library: memberLibrary, food: clientFood, chat: function () { return chatView(S.data.messages, false, S.data.client.id); }, me: clientMe })[S.tab]();
     else body = S.sub === 'client' ? coachClient() : S.sub === 'addclient' ? '<div><p class="label">New client</p><h2>Add client</h2></div>' + clientForm(null) :
       S.sub === 'ptedit' ? ptEditor() : S.sub === 'assign' ? assignScreen() : S.sub === 'libedit' ? libForm() : S.sub === 'libimport' ? importScreen() : S.sub === 'foodedit' ? foodForm() : S.sub === 'foodimport' ? foodImportScreen() : S.sub === 'tpledit' ? templateEditor() :
       ({ today: coachToday, clients: coachClients, library: coachLibrary, schedule: coachSchedule, inbox: coachInbox })[S.tab]();
     var back = !!S.sub || (isCoach && S.tab === 'inbox' && S.chatWith);
-    var tabs = isCoach ? COACH_TABS : member ? MEMBER_TABS : CLIENT_TABS, showTabs = isCoach || S.data.client || (member && S.access);
+    var tabs = isCoach ? COACH_TABS : member ? MEMBER_TABS : CLIENT_TABS, showTabs = isCoach || S.data.client || (member && (S.access || S.asMember));
     root.innerHTML = '<header class="top">' + (back ? '<button class="back" data-act="back">← Back</button>' : MARK) + '<h1>' + esc(title()) + '</h1></header>' +
       '<main class="screen">' + body + '</main>' +
       (showTabs ? '<nav class="tabs' + (tabs.length === 4 ? ' four' : tabs.length === 3 ? ' three' : tabs.length === 6 ? ' six' : '') + '" aria-label="Main">' + tabs.map(function (t) {
@@ -952,6 +953,8 @@
           return;
         }
         case 'recheck': return start();
+        case 'asmember': S.asMember = true; S.tab = 'library'; S.sub = null; S.mSec = null; S.mQ = ''; S.data.favs = S.data.favs || {}; window.scrollTo(0, 0); return draw();
+        case 'exitmember': S.asMember = false; S.tab = 'library'; S.sub = null; window.scrollTo(0, 0); return draw();
         case 'delacct': S.confirmDel = true; return draw();
         case 'delcancel': S.confirmDel = false; return draw();
         case 'delconfirm': {

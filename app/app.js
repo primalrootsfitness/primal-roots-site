@@ -68,7 +68,7 @@
       S.profile = prof || { role: 'client', email: S.session.user.email };
       S.role = S.profile.role;
       S.tab = 'today'; S.sub = null;
-      if (S.role === 'coach') await loadCoach(); else { await loadClient(); await loadAccess(); if (!S.data.client) S.tab = 'library'; }
+      if (S.role === 'coach') { await loadCoach(); await loadSections(); } else { await loadClient(); await loadAccess(); if (!S.data.client) S.tab = 'library'; }
       subscribe();
     } catch (e) { fail(e); }
     S.loading = false; draw();
@@ -86,7 +86,18 @@
     if (!S.access) return;
     try { D.library = await q(sb.from('exercise_library').select('*').order('name')); } catch (e) { console.warn(e); }
     try { (await q(sb.from('favorites').select('exercise_id'))).forEach(function (f) { D.favs[f.exercise_id] = 1; }); } catch (e) { console.warn(e); }
+    await loadSections();
   }
+  /* Sections come from the library_sections table when it exists; otherwise the built-in list is used. */
+  var SEC_HIDDEN = {};
+  async function loadSections() {
+    try {
+      var r = await q(sb.from('library_sections').select('*').order('sort'));
+      S.data.sections = r || [];
+      if (r && r.length) { CATS = r.map(function (x) { return x.name; }); CAT_BLURB = {}; SEC_HIDDEN = {}; r.forEach(function (x) { CAT_BLURB[x.name] = x.blurb || ''; if (x.hidden) SEC_HIDDEN[x.name] = 1; }); }
+    } catch (e) { S.data.sections = null; console.warn(e); }
+  }
+  function memberLib() { return (S.data.library || []).filter(function (e) { return !e.hidden && !SEC_HIDDEN[e.category]; }); }
 
   /* ---------- realtime ---------- */
   var channel = null;
@@ -614,7 +625,7 @@
       (S.data.favs && S.data.favs[e.id] ? '<span class="chip ok">Saved</span>' : e.video_url ? '<span class="chip">Video</span>' : '') + '</button>';
   }
   function memberLibrary() {
-    var lib = S.data.library || [], sec = S.mSec, qy = (S.mQ || '').trim().toLowerCase();
+    var lib = memberLib(), sec = S.mSec, qy = (S.mQ || '').trim().toLowerCase();
     var search = '<input id="mq" class="libsearch" type="search" placeholder="Search ' + lib.length + ' exercises" value="' + esc(S.mQ || '') + '" aria-label="Search exercises">';
     if (qy) {
       var hits = lib.filter(function (e) { return (e.name + ' ' + (e.category || '') + ' ' + (e.focus || '') + ' ' + (e.equipment || '') + ' ' + (e.cues || '')).toLowerCase().indexOf(qy) > -1; });
@@ -623,7 +634,9 @@
     }
     if (!sec) {
       var secs = CATS.map(function (c) { return [c, lib.filter(function (e) { return e.category === c; }).length]; }).filter(function (x) { return x[1]; });
-      return '<div><p class="label">Primal Roots</p><h2>Exercise library</h2><p class="muted small">Holistic, fascia-based training for every level. Pick a section or search.</p></div>' + search +
+      var feat = lib.filter(function (e) { return e.featured; });
+      return '<div><p class="label">Primal Roots</p><h2>Exercise library</h2><p class="muted small">Holistic, fascia-based training for every level. Pick a section or search.</p></div>' +
+        (feat.length ? '<div class="starthere"><p class="label">Start here</p><div class="list">' + feat.map(exRow).join('') + '</div></div>' : '') + search +
         (secs.length ? '<div class="secgrid">' + secs.map(function (x) { return '<button class="sec" data-act="msec" data-v="' + esc(x[0]) + '"><b>' + esc(x[0]) + '</b><span>' + esc(CAT_BLURB[x[0]] || '') + '</span><i>' + x[1] + ' exercise' + (x[1] === 1 ? '' : 's') + '</i></button>'; }).join('') + '</div>'
           : '<div class="empty"><h3>Library coming soon</h3><p class="small">' + COACH.name + ' is loading the exercises now. Check back shortly.</p></div>');
     }
@@ -645,7 +658,7 @@
       '<button class="btn ' + (fav ? 'ghost ' : '') + 'block" data-act="fav" data-id="' + esc(e.id) + '">' + (fav ? 'Saved ✓ (tap to remove)' : 'Save to my list') + '</button>';
   }
   function savedView() {
-    var D = S.data, list = (D.library || []).filter(function (e) { return D.favs && D.favs[e.id]; });
+    var D = S.data, list = memberLib().filter(function (e) { return D.favs && D.favs[e.id]; });
     return '<div><p class="label">Your list</p><h2>Saved exercises</h2></div>' +
       (list.length ? '<div class="list">' + list.map(exRow).join('') + '</div>' : '<div class="empty"><h3>Nothing saved yet</h3><p class="small">Open any exercise and tap Save to build your own go-to list.</p><button class="btn ghost" data-tab="library">Browse the library</button></div>');
   }
@@ -701,8 +714,9 @@
       (lv === 'tpl' ? templatesList() : lv === 'meals' ? mealGuideEditor() : lv === 'habits' ? habitsEditor() : lv === 'foods' ? coachFoods() :
       '<input id="libq" class="libsearch" type="search" placeholder="Search exercises" value="' + esc(S.libQ || '') + '" aria-label="Search exercises">' +
       '<div class="cats"><button class="chip' + (!f ? ' on' : '') + '" data-act="libcat" data-v="">All</button>' + CATS.map(function (c) { var n = lib.filter(function (e) { return e.category === c; }).length; return n ? '<button class="chip' + (f === c ? ' on' : '') + '" data-act="libcat" data-v="' + esc(c) + '">' + esc(c) + ' ' + n + '</button>' : ''; }).join('') + '</div>' +
-      '<div class="list">' + (list.length ? list.map(function (e) { return '<button class="li tap" data-act="editlib" data-id="' + e.id + '"><span><b>' + esc(e.name) + '</b><br><span class="small muted">' + esc(e.category) + (e.focus ? ' · ' + esc(e.focus) : '') + (e.equipment ? ' · ' + esc(e.equipment) : '') + ' · ' + (e.default_sets || '') + ' × ' + esc(e.default_reps || '') + '</span></span>' + (e.video_url ? '<span class="chip ok">Video</span>' : '<span class="chip">No video</span>') + '</button>'; }).join('') : '<p class="muted small" style="padding:12px 0">' + (lib.length ? 'No exercises match.' : 'Your library is empty. Run the library setup code in Supabase, or add exercises with + New.') + '</p>') + '</div>' +
+      '<div class="list">' + (list.length ? list.map(function (e) { return '<button class="li tap" data-act="editlib" data-id="' + e.id + '"><span><b>' + esc(e.name) + '</b>' + (e.hidden ? ' <span class="chip">Draft</span>' : '') + (e.featured ? ' <span class="chip ok">Start here</span>' : '') + (SEC_HIDDEN[e.category] ? ' <span class="chip">Hidden section</span>' : '') + '<br><span class="small muted">' + esc(e.category) + (e.focus ? ' · ' + esc(e.focus) : '') + (e.equipment ? ' · ' + esc(e.equipment) : '') + ' · ' + (e.default_sets || '') + ' × ' + esc(e.default_reps || '') + '</span></span>' + (e.video_url ? '<span class="chip ok">Video</span>' : '<span class="chip">No video</span>') + '</button>'; }).join('') : '<p class="muted small" style="padding:12px 0">' + (lib.length ? 'No exercises match.' : 'Your library is empty. Run the library setup code in Supabase, or add exercises with + New.') + '</p>') + '</div>' +
       '<button class="btn ghost block" data-act="libimport">Import from spreadsheet</button>' +
+      '<button class="btn ghost block" data-go="secedit">Edit sections</button>' +
       '<button class="btn block" data-act="asmember">View as a Library member</button>');
   }
   function libForm() {
@@ -714,8 +728,25 @@
       '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div class="fld"><label for="lb_sets">Sets</label><input id="lb_sets" inputmode="numeric" value="' + esc(e.default_sets || 3) + '"></div><div class="fld"><label for="lb_reps">Reps</label><input id="lb_reps" value="' + esc(e.default_reps || '') + '" placeholder="10"></div><div class="fld"><label for="lb_load">Load</label><input id="lb_load" value="' + esc(e.default_load || '') + '" placeholder="16 kg"></div></div>' +
       '<div class="fld"><label for="lb_cues">Coaching cues</label><textarea id="lb_cues" rows="3">' + esc(e.cues || '') + '</textarea></div>' +
       '<div class="fld"><label for="lb_vid">Demo video link</label><input id="lb_vid" value="' + esc(e.video_url || '') + '" placeholder="YouTube (unlisted), Google Drive or Bunny link"></div>' +
+      '<label class="tick"><input type="checkbox" id="lb_hidden"' + (e.hidden ? ' checked' : '') + '> <span><b>Draft</b>: hide from members until it\'s ready</span></label>' +
+      '<label class="tick"><input type="checkbox" id="lb_feat"' + (e.featured ? ' checked' : '') + '> <span><b>Start here</b>: pin to the top of the member home screen</span></label>' +
       '<button class="btn block" data-act="savelib" data-id="' + (e.id || '') + '">Save exercise</button>' +
       (e.id ? '<button class="x" style="width:auto;padding:0 10px;justify-self:start" data-act="dellib" data-id="' + e.id + '">Delete from library</button>' : '') + '</div>';
+  }
+  function sectionEditor() {
+    var D = S.data, secs = D.sections, lib = D.library || [];
+    if (!secs) return '<div><p class="label">Library</p><h2>Sections</h2></div><div class="empty"><p>Run the latest Supabase setup SQL first. Then come back here to rename, reorder, hide and add sections.</p></div>';
+    return '<div><p class="label">Member app</p><h2>Sections</h2><p class="muted small">Rename, reorder, hide or add sections. Changes show up for members right away. Hidden sections and empty sections don\'t show to members.</p></div>' +
+      '<div class="list">' + secs.map(function (x, i) {
+        var n = lib.filter(function (e) { return e.category === x.name; }).length;
+        if (S.secEdit === x.name) return '<div class="card"><div class="fld"><label for="se_name">Section name</label><input id="se_name" value="' + esc(x.name) + '"></div><div class="fld"><label for="se_blurb">Description</label><textarea id="se_blurb" rows="2">' + esc(x.blurb || '') + '</textarea></div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn ghost" data-act="secx">Cancel</button><button class="btn" data-act="secsave" data-v="' + esc(x.name) + '">Save</button></div>' +
+          (n ? '<p class="small muted" style="margin:8px 0 0">To delete this section, move or delete its ' + n + ' exercise' + (n === 1 ? '' : 's') + ' first.</p>' : '<button class="linkbtn" data-act="secdel" data-v="' + esc(x.name) + '">Delete section</button>') + '</div>';
+        return '<div class="li"><span><b>' + esc(x.name) + '</b>' + (x.hidden ? ' <span class="chip">Hidden</span>' : '') + '<br><span class="small muted">' + n + ' exercise' + (n === 1 ? '' : 's') + (x.blurb ? ' · ' + esc(x.blurb) : '') + '</span></span>' +
+          '<span style="display:flex;gap:4px;flex-shrink:0"><button class="chip" data-act="secmove" data-v="' + esc(x.name) + '" data-d="-1"' + (i === 0 ? ' disabled' : '') + ' aria-label="Move up">↑</button><button class="chip" data-act="secmove" data-v="' + esc(x.name) + '" data-d="1"' + (i === secs.length - 1 ? ' disabled' : '') + ' aria-label="Move down">↓</button>' +
+          '<button class="chip" data-act="sechide" data-v="' + esc(x.name) + '">' + (x.hidden ? 'Show' : 'Hide') + '</button><button class="chip" data-act="secopen" data-v="' + esc(x.name) + '">Edit</button></span></div>';
+      }).join('') + '</div>' +
+      '<div class="card"><p class="label">Add a section</p><div class="fld"><label for="se_new">Name</label><input id="se_new" placeholder="e.g. Grip Strength"></div><div class="fld"><label for="se_newb">Description</label><input id="se_newb" placeholder="One short line for members"></div><button class="btn block" data-act="secadd">Add section</button></div>';
   }
   function importScreen() {
     return '<div><p class="label">Bulk add</p><h2>Import exercises</h2><p class="muted small">In Google Sheets or Excel, select your rows (with or without the header row), copy, and paste below. Columns in this order:</p></div>' +
@@ -853,7 +884,7 @@
   function title() {
     if (S.role !== 'coach' || S.asMember) { if (S.sub === 'ex') return 'Exercise'; if (S.asMember || !S.data.client) return (S.access || S.asMember) ? { library: 'Library', saved: 'Saved', me: 'Account' }[S.tab] || 'Primal Roots' : 'Primal Roots'; if (S.sub === 'workout') return 'Workout'; if (S.sub === 'checkin') return 'Check-in'; if (S.sub === 'addfood') return 'Food log';
       return { today: 'Primal Roots', train: 'Train', library: 'Library', food: 'Food', chat: COACH.name, me: 'My plan' }[S.tab]; }
-    if (S.sub === 'client') return 'Client'; if (S.sub === 'addclient') return 'Add client'; if (S.sub === 'libedit') return 'Exercise'; if (S.sub === 'libimport') return 'Import'; if (S.sub === 'tpledit') return 'Template'; if (S.sub === 'ptedit') return 'Program'; if (S.sub === 'assign') return 'Assign'; if (S.sub === 'foodedit') return 'Food'; if (S.sub === 'foodimport') return 'Import';
+    if (S.sub === 'client') return 'Client'; if (S.sub === 'addclient') return 'Add client'; if (S.sub === 'libedit') return 'Exercise'; if (S.sub === 'libimport') return 'Import'; if (S.sub === 'secedit') return 'Sections'; if (S.sub === 'tpledit') return 'Template'; if (S.sub === 'ptedit') return 'Program'; if (S.sub === 'assign') return 'Assign'; if (S.sub === 'foodedit') return 'Food'; if (S.sub === 'foodimport') return 'Import';
     if (S.tab === 'inbox' && S.chatWith) { var c = cById(S.chatWith); return c ? c.full_name : 'Chat'; }
     return { today: 'Primal Roots', clients: 'Clients', library: 'Library', schedule: 'Schedule', inbox: 'Inbox' }[S.tab];
   }
@@ -866,7 +897,7 @@
     else if (!isCoach) body = S.sub === 'ex' ? exDetail(S.subId) : S.sub === 'workout' ? workoutDetail(S.subId) : S.sub === 'checkin' ? checkinScreen() : S.sub === 'addfood' ? addFood() :
       ({ today: clientToday, train: clientTrain, library: memberLibrary, food: clientFood, chat: function () { return chatView(S.data.messages, false, S.data.client.id); }, me: clientMe })[S.tab]();
     else body = S.sub === 'client' ? coachClient() : S.sub === 'addclient' ? '<div><p class="label">New client</p><h2>Add client</h2></div>' + clientForm(null) :
-      S.sub === 'ptedit' ? ptEditor() : S.sub === 'assign' ? assignScreen() : S.sub === 'libedit' ? libForm() : S.sub === 'libimport' ? importScreen() : S.sub === 'foodedit' ? foodForm() : S.sub === 'foodimport' ? foodImportScreen() : S.sub === 'tpledit' ? templateEditor() :
+      S.sub === 'ptedit' ? ptEditor() : S.sub === 'assign' ? assignScreen() : S.sub === 'libedit' ? libForm() : S.sub === 'libimport' ? importScreen() : S.sub === 'secedit' ? sectionEditor() : S.sub === 'foodedit' ? foodForm() : S.sub === 'foodimport' ? foodImportScreen() : S.sub === 'tpledit' ? templateEditor() :
       ({ today: coachToday, clients: coachClients, library: coachLibrary, schedule: coachSchedule, inbox: coachInbox })[S.tab]();
     var back = !!S.sub || (isCoach && S.tab === 'inbox' && S.chatWith);
     var tabs = isCoach ? COACH_TABS : member ? MEMBER_TABS : CLIENT_TABS, showTabs = isCoach || S.data.client || (member && (S.access || S.asMember));
@@ -961,6 +992,41 @@
         }
         case 'recheck': return start();
         case 'togformer': S.showFormer = !S.showFormer; return draw();
+        case 'secopen': S.secEdit = d.v; return draw();
+        case 'secx': S.secEdit = null; return draw();
+        case 'secmove': {
+          var ss = D.sections, i0 = ss.findIndex(function (x) { return x.name === d.v; }), i1 = i0 + (+d.d);
+          if (i0 < 0 || i1 < 0 || i1 >= ss.length) return;
+          var tmp = ss[i0]; ss[i0] = ss[i1]; ss[i1] = tmp;
+          ss.forEach(function (x, k) { x.sort = k + 1; });
+          await Promise.all([ss[i0], ss[i1]].map(function (x) { return q(sb.from('library_sections').update({ sort: x.sort }).eq('name', x.name)); }));
+          await loadSections(); return draw();
+        }
+        case 'sechide': {
+          var sh = D.sections.find(function (x) { return x.name === d.v; });
+          await q(sb.from('library_sections').update({ hidden: !sh.hidden }).eq('name', d.v));
+          await loadSections(); return toast(sh.hidden ? 'Section hidden from members.' : 'Section visible to members.');
+        }
+        case 'secsave': {
+          var nn = val('se_name').trim(), nb = val('se_blurb').trim(), old = d.v;
+          if (!nn) return toast('Give the section a name.');
+          if (nn !== old && D.sections.some(function (x) { return x.name.toLowerCase() === nn.toLowerCase(); })) return toast('There is already a section with that name.');
+          await q(sb.from('library_sections').update({ name: nn, blurb: nb || null }).eq('name', old));
+          if (nn !== old) { await q(sb.from('exercise_library').update({ category: nn }).eq('category', old)); (D.library || []).forEach(function (e) { if (e.category === old) e.category = nn; }); }
+          S.secEdit = null; await loadSections(); return toast('Section saved.');
+        }
+        case 'secdel': {
+          await q(sb.from('library_sections').delete().eq('name', d.v));
+          S.secEdit = null; await loadSections(); return toast('Section deleted.');
+        }
+        case 'secadd': {
+          var an = val('se_new').trim(), ab = val('se_newb').trim();
+          if (!an) return toast('Give the section a name.');
+          if (D.sections.some(function (x) { return x.name.toLowerCase() === an.toLowerCase(); })) return toast('That section already exists.');
+          var mx = D.sections.reduce(function (m, x) { return Math.max(m, x.sort || 0); }, 0);
+          await q(sb.from('library_sections').insert({ name: an, blurb: ab || null, sort: mx + 1 }));
+          await loadSections(); return toast('Section added.');
+        }
         case 'delclient': S.confirmDelClient = d.id; return draw();
         case 'delclientno': S.confirmDelClient = null; return draw();
         case 'delclientyes': {
@@ -1156,6 +1222,9 @@
         case 'libimport': S.sub = 'libimport'; window.scrollTo(0, 0); return draw();
         case 'savelib': {
           var lrow = { name: val('lb_name'), category: val('lb_cat'), equipment: val('lb_eq') || null, default_sets: +val('lb_sets') || 3, default_reps: val('lb_reps') || null, default_load: val('lb_load') || null, cues: val('lb_cues') || null, video_url: val('lb_vid') || null };
+          var hEl = document.getElementById('lb_hidden'), fEl = document.getElementById('lb_feat'), prevE = (D.library || []).find(function (x) { return x.id === d.id; }) || {};
+          if (hEl && (hEl.checked || prevE.hidden)) lrow.hidden = hEl.checked;
+          if (fEl && (fEl.checked || prevE.featured)) lrow.featured = fEl.checked;
           if (val('lb_focus') || (d.id && ((D.library || []).find(function (x) { return x.id === d.id; }) || {}).focus)) lrow.focus = val('lb_focus') || null;
           if (!lrow.name) return toast('Give the exercise a name.');
           var lsaved = d.id ? await q(sb.from('exercise_library').update(lrow).eq('id', d.id).select().single()) : await q(sb.from('exercise_library').insert(lrow).select().single());

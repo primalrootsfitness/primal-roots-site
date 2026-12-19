@@ -114,3 +114,36 @@ begin
 end $$;
 revoke all on function public.delete_client(text) from public, anon;
 grant execute on function public.delete_client(text) to authenticated;
+
+-- 8) Editable sections, draft exercises and "Start here" picks.
+create table if not exists public.library_sections (
+  name text primary key,
+  blurb text,
+  sort int not null default 0,
+  hidden boolean not null default false
+);
+alter table public.library_sections enable row level security;
+drop policy if exists "coach manages sections" on public.library_sections;
+create policy "coach manages sections" on public.library_sections for all to authenticated
+  using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'coach'))
+  with check (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'coach'));
+drop policy if exists "members read sections" on public.library_sections;
+create policy "members read sections" on public.library_sections for select to authenticated using (public.has_access());
+insert into public.library_sections (name, blurb, sort) values
+  ('Warm-ups & Fascia Flow', 'Wake up the body and get the fascia moving before you train.', 1),
+  ('Mobility & Elasticity', 'Range of motion, springiness and joints that last.', 2),
+  ('Feet & Ankles', 'Strong, springy feet are the root of everything.', 3),
+  ('Vertical Jump', 'Plyos, landings and reactive work to jump higher.', 4),
+  ('Speed & Agility', 'Acceleration, footwork and change of direction.', 5),
+  ('Power', 'Explosive kettlebell, mace and medicine ball work.', 6),
+  ('Upper Body', 'Chest, back, shoulders and arms.', 7),
+  ('Lower Body', 'Leg strength and size, for performance and looks.', 8),
+  ('Core & Rotation', 'Rotation, anti-rotation and static holds.', 9),
+  ('Hand-Eye Coordination', 'Reaction, tracking and catching drills.', 10),
+  ('Conditioning', 'Carries, engine work and finishers.', 11)
+on conflict (name) do nothing;
+alter table public.exercise_library add column if not exists hidden boolean not null default false;
+alter table public.exercise_library add column if not exists featured boolean not null default false;
+drop policy if exists "members read library" on public.exercise_library;
+create policy "members read library" on public.exercise_library for select to authenticated
+  using (public.has_access() and not hidden);

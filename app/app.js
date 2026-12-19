@@ -114,6 +114,8 @@
   async function loadClient() {
     var uid = S.session.user.id, D = S.data = {};
     D.client = await q(sb.from('clients').select('*').eq('profile_id', uid).maybeSingle());
+    /* Only Active and Paused clients get the coaching dashboard. Leads and Former clients see the member app. */
+    if (D.client && ['Active', 'Paused'].indexOf(D.client.status || 'Active') < 0) { D.pastClient = D.client; D.client = null; }
     if (!D.client) return;
     var cid = D.client.id;
     var res = await Promise.all([

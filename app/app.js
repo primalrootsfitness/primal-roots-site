@@ -760,6 +760,7 @@
     return '<div><p class="label">Bulk add</p><h2>Import exercises</h2><p class="muted small">In Google Sheets or Excel, select your rows (with or without the header row), copy, and paste below. Columns in this order:</p></div>' +
       '<div class="card small"><b>Name · Section · Equipment · Sets · Reps · Load · Cues · Video link · Focus</b><span class="muted">Section can be blank (it goes to Unsorted) or one of: ' + esc(CATS.join(', ')) + '. Old names like Legs or Chest still work. Focus is optional (Chest, Glutes…). Empty cells are fine.</span></div>' +
       '<div class="fld"><label for="imp">Paste rows</label><textarea id="imp" rows="10" placeholder="Goblet squat	Legs	Kettlebell	3	10	16 kg	Heels down, chest tall	https://youtu.be/..."></textarea></div>' +
+      '<label class="tick"><input type="checkbox" id="impupd"> <span><b>Update existing exercises</b>: rows whose video link is already in your library fill in their name, section, cues, sets and reps instead of being skipped. Blank cells don\'t erase anything.</span></label>' +
       '<label class="tick"><input type="checkbox" id="impdraft" checked> <span><b>Import as drafts</b>: members won\'t see them until you review and publish. Rows with no section go to Unsorted.</span></label>' +
       '<p class="err" id="imperr" hidden></p><button class="btn block" data-act="doimport">Import</button>';
   }
@@ -1254,7 +1255,7 @@
           await q(sb.from('exercise_library').delete().eq('id', d.id)); D.library = D.library.filter(function (x) { return x.id !== d.id; }); S.sub = null; return toast('Deleted. Client workouts keep their copy.');
         }
         case 'doimport': {
-          var raw = document.getElementById('imp').value, rows = [], bad = [], dup = 0, asDraft = (document.getElementById('impdraft') || {}).checked;
+          var raw = document.getElementById('imp').value, rows = [], bad = [], dup = 0, asDraft = (document.getElementById('impdraft') || {}).checked, upd = (document.getElementById('impupd') || {}).checked, updates = [];
           raw.split(/\r?\n/).forEach(function (line, i) {
             if (!line.trim()) return;
             var c = line.indexOf('\t') > -1 ? line.split('\t') : line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(function (x) { return x.replace(/^"|"$/g, ''); });
@@ -1262,18 +1263,33 @@
             if (/^name$/i.test(c[0])) return;
             var cat = findCat(c[1]) || 'Unsorted';
             if (!c[0]) { bad.push(i + 1); return; }
-            if (c[7] && ((D.library || []).some(function (x) { return x.video_url === c[7]; }) || rows.some(function (x) { return x.video_url === c[7]; }))) { dup++; return; }
+            var exist = c[7] ? (D.library || []).find(function (x) { return x.video_url === c[7]; }) : null;
+            if (exist && upd) {
+              var ch = {}; if (c[0] && c[0] !== exist.name) ch.name = c[0]; var fc = findCat(c[1]); if (fc) ch.category = fc;
+              if (c[2]) ch.equipment = c[2]; if (+c[3]) ch.default_sets = +c[3]; if (c[4]) ch.default_reps = c[4]; if (c[5]) ch.default_load = c[5]; if (c[6]) ch.cues = c[6]; if (c[8]) ch.focus = c[8];
+              if (Object.keys(ch).length) updates.push([exist.id, ch]); return;
+            }
+            if (exist || (c[7] && rows.some(function (x) { return x.video_url === c[7]; }))) { dup++; return; }
             var r1 = { name: c[0], category: cat, equipment: c[2] || null, default_sets: +c[3] || 3, default_reps: c[4] || null, default_load: c[5] || null, cues: c[6] || null, video_url: c[7] || null };
             var fo = c[8] || OLD_FOCUS[(c[1] || '').trim().toLowerCase()]; if (fo) r1.focus = fo;
             if (asDraft || cat === 'Unsorted') r1.hidden = true;
             rows.push(r1);
           });
           var ie = document.getElementById('imperr');
+          if (updates.length) {
+            t.disabled = true; t.textContent = 'Updating ' + updates.length + '…';
+            for (var ui = 0; ui < updates.length; ui += 10) {
+              var chunk = updates.slice(ui, ui + 10);
+              var got = await Promise.all(chunk.map(function (u) { return q(sb.from('exercise_library').update(u[1]).eq('id', u[0]).select().single()); }));
+              got.forEach(function (g) { D.library = D.library.map(function (x) { return x.id === g.id ? g : x; }); });
+            }
+            if (!rows.length) { S.sub = null; S.tab = 'library'; return toast('Updated ' + updates.length + ' exercises.'); }
+          }
           if (!rows.length) { ie.textContent = dup ? 'Those videos are already in your library.' : 'Nothing to import. Check that each row has a name.'; ie.hidden = false; return; }
           var ins2 = await q(sb.from('exercise_library').insert(rows).select());
           D.library = (D.library || []).concat(ins2).sort(function (a, b) { return a.category.localeCompare(b.category) || a.name.localeCompare(b.name); });
           var nUn = rows.filter(function (x) { return x.category === 'Unsorted'; }).length;
-          S.sub = null; S.tab = 'library'; S.libCat = nUn ? '__unsorted' : (asDraft ? '__drafts' : ''); return toast('Imported ' + ins2.length + ' exercises' + (asDraft ? ' as drafts' : '') + (nUn ? ', ' + nUn + ' unsorted' : '') + (dup ? '. Skipped ' + dup + ' already in your library' : '') + (bad.length ? '. Skipped rows ' + bad.join(', ') + ' (no name)' : '') + '.');
+          S.sub = null; S.tab = 'library'; S.libCat = nUn ? '__unsorted' : (asDraft ? '__drafts' : ''); return toast((updates.length ? 'Updated ' + updates.length + ', imported ' : 'Imported ') + ins2.length + ' exercises' + (asDraft ? ' as drafts' : '') + (nUn ? ', ' + nUn + ' unsorted' : '') + (dup ? '. Skipped ' + dup + ' already in your library' : '') + (bad.length ? '. Skipped rows ' + bad.join(', ') + ' (no name)' : '') + '.');
         }
         case 'pick': { var cont = t.closest('.ed').querySelector('[data-newex]'); if (!(D.library || []).length) return toastLite('Your library is empty. Add exercises in the Library tab first.'); openPicker(cont); return; }
         case 'quickwo': {

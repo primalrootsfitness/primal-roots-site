@@ -147,3 +147,35 @@ alter table public.exercise_library add column if not exists featured boolean no
 drop policy if exists "members read library" on public.exercise_library;
 create policy "members read library" on public.exercise_library for select to authenticated
   using (public.has_access() and not hidden);
+
+-- 9) Three big categories (groups) and exercises in more than one section. Runs its one-time setup only once.
+alter table public.library_sections add column if not exists grp text;
+alter table public.exercise_library add column if not exists extra_sections text[] not null default '{}';
+do $$ begin
+  if exists (select 1 from public.library_sections where grp is null) then
+    insert into public.library_sections (name, blurb, sort) values
+      ('Low Back & Hips', 'Strong, mobile hips and a resilient low back.', 12)
+    on conflict (name) do nothing;
+    update public.library_sections set grp = case name
+        when 'Upper Body' then 'Aesthetics & Hypertrophy'
+        when 'Lower Body' then 'Aesthetics & Hypertrophy'
+        when 'Core & Rotation' then 'Functional Strength & Power'
+        when 'Power' then 'Functional Strength & Power'
+        when 'Vertical Jump' then 'Functional Strength & Power'
+        when 'Speed & Agility' then 'Functional Strength & Power'
+        when 'Hand-Eye Coordination' then 'Functional Strength & Power'
+        when 'Conditioning' then 'Functional Strength & Power'
+        else 'Mobility & Fascia' end
+      where grp is null;
+    update public.library_sections set sort = case name
+        when 'Upper Body' then 1 when 'Lower Body' then 2
+        when 'Core & Rotation' then 3 when 'Power' then 4 when 'Vertical Jump' then 5 when 'Speed & Agility' then 6
+        when 'Hand-Eye Coordination' then 7 when 'Conditioning' then 8
+        when 'Warm-ups & Fascia Flow' then 9 when 'Mobility & Elasticity' then 10 when 'Low Back & Hips' then 11 when 'Feet & Ankles' then 12
+        else sort + 20 end;
+    update public.library_sections set blurb = 'Foot strength and the foot-to-glute connection.' where name = 'Feet & Ankles';
+    update public.library_sections set blurb = 'Build your chest, back, shoulders and arms.' where name = 'Upper Body';
+    update public.library_sections set blurb = 'Build your legs and glutes for size and shape.' where name = 'Lower Body';
+    update public.library_sections set blurb = 'Rotational strength and power, and a core that transfers force.' where name = 'Core & Rotation';
+  end if;
+end $$;

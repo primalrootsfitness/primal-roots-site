@@ -184,3 +184,8 @@ button.chip:disabled{opacity:.35;cursor:default}
 .qsec.small{font:500 11px/1 var(--mono);letter-spacing:.04em;padding:8px 9px}
 .qsec.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .qsec:active{transform:scale(.98)}
+.grp{display:grid;gap:8px;margin-top:6px}
+.grp h3{font:400 26px/1 var(--display);letter-spacing:.02em;margin:10px 0 0}
+.grp>p{margin:0 0 4px}
+.qsgl{font:500 10px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--stone);margin:10px 0 6px}
+.qsec.on2{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:#EFEBE4}

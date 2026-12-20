@@ -717,7 +717,8 @@
         var nU = lib.filter(function (e) { return CATS.indexOf(e.category) < 0; }).length, nD = lib.filter(function (e) { return e.hidden; }).length;
         var ready = lib.filter(function (e) { return e.hidden && CATS.indexOf(e.category) > -1; }).length;
         return (nD ? '<div class="card"><p class="label">Review queue</p><p class="small" style="margin:4px 0 10px">' + nD + ' draft' + (nD === 1 ? '' : 's') + ' hidden from members' + (nU ? ', ' + nU + ' still unsorted' : '') + '. Tap one, watch the video, pick its section and save.</p>' +
-          (ready ? '<button class="btn block" data-act="pubdrafts">Publish ' + ready + ' sorted draft' + (ready === 1 ? '' : 's') + '</button>' : '') + '</div>' : '') +
+          '<button class="btn block" data-act="qsstart">Quick sort (' + nD + ' to review)</button>' +
+          (ready ? '<button class="btn ghost block" data-act="pubdrafts" style="margin-top:8px">Publish ' + ready + ' sorted draft' + (ready === 1 ? '' : 's') + ' without reviewing</button>' : '') + '</div>' : '') +
           '<div class="cats">' + (nU ? '<button class="chip' + (f === '__unsorted' ? ' on' : '') + '" data-act="libcat" data-v="__unsorted" style="border-color:var(--rust);color:var(--rust)">Unsorted ' + nU + '</button>' : '') +
           (nD ? '<button class="chip' + (f === '__drafts' ? ' on' : '') + '" data-act="libcat" data-v="__drafts">Drafts ' + nD + '</button>' : '') + '</div>';
       })() +
@@ -740,6 +741,28 @@
       '<label class="tick"><input type="checkbox" id="lb_feat"' + (e.featured ? ' checked' : '') + '> <span><b>Start here</b>: pin to the top of the member home screen</span></label>' +
       '<button class="btn block" data-act="savelib" data-id="' + (e.id || '') + '">Save exercise</button>' +
       (e.id ? '<button class="x" style="width:auto;padding:0 10px;justify-self:start" data-act="dellib" data-id="' + e.id + '">Delete from library</button>' : '') + '</div>';
+  }
+  var QS_PRESETS = [['3', '10'], ['3', '8 each'], ['3', '12'], ['4', '6'], ['3', '30s'], ['2', '60s'], ['1', '30-60s'], ['3', '20 yd']];
+  function qsQueue() {
+    var lib = S.data.library || [];
+    var un = lib.filter(function (e) { return e.hidden && CATS.indexOf(e.category) < 0; }), dr = lib.filter(function (e) { return e.hidden && CATS.indexOf(e.category) > -1; });
+    return un.concat(dr).filter(function (e) { return !(S.qsSkip || {})[e.id]; });
+  }
+  function quickSort() {
+    var q0 = qsQueue(), e = q0[0], total = (S.data.library || []).length, left = q0.length;
+    if (!e) return '<div class="empty" style="margin-top:20px"><h3>All caught up</h3><p>Every exercise has been reviewed and published.' + (Object.keys(S.qsSkip || {}).length ? ' You skipped ' + Object.keys(S.qsSkip).length + '; they\'re still drafts.' : '') + '</p><button class="btn ghost" data-act="qsreset">Go through skipped ones</button></div>';
+    var cur = S.qsCat || (CATS.indexOf(e.category) > -1 ? e.category : '');
+    return videoEmbed(e.video_url) +
+      '<div class="row"><p class="label">' + left + ' left to review · ' + (total - left) + ' done</p><button class="chip" data-act="qsskip" data-id="' + esc(e.id) + '">Skip</button></div>' +
+      '<div class="form">' +
+      '<div class="fld"><label for="qs_name">Name</label><input id="qs_name" value="' + esc(e.name) + '"></div>' +
+      '<div class="fld"><label>Section</label><div class="qsecs">' + CATS.map(function (c) { return '<button type="button" class="qsec' + (c === cur ? ' on' : '') + '" data-act="qscat" data-v="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div></div>' +
+      '<div class="two"><div class="fld"><label for="qs_eq">Equipment</label><input id="qs_eq" value="' + esc(e.equipment || '') + '" placeholder="None, Kettlebell…"></div><div class="fld"><label for="qs_focus">Focus</label><input id="qs_focus" value="' + esc(e.focus || '') + '" placeholder="Glutes, Back…"></div></div>' +
+      '<div class="fld"><label>Sets × reps</label><div class="qsecs">' + QS_PRESETS.map(function (p) { return '<button type="button" class="qsec small" data-act="qspre" data-s="' + p[0] + '" data-r="' + esc(p[1]) + '">' + p[0] + ' × ' + esc(p[1]) + '</button>'; }).join('') + '</div></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div class="fld"><label for="qs_sets">Sets</label><input id="qs_sets" inputmode="numeric" value="' + esc(e.default_sets || 3) + '"></div><div class="fld"><label for="qs_reps">Reps</label><input id="qs_reps" value="' + esc(e.default_reps || '') + '"></div><div class="fld"><label for="qs_load">Load</label><input id="qs_load" value="' + esc(e.default_load || '') + '" placeholder="Bodyweight"></div></div>' +
+      '<div class="fld"><label for="qs_cues">Cue</label><textarea id="qs_cues" rows="3" placeholder="One short, loose cue">' + esc(e.cues || '') + '</textarea></div>' +
+      '<button class="btn block" data-act="qssave" data-id="' + esc(e.id) + '">Save &amp; next</button>' +
+      '<p class="small muted" style="text-align:center;margin:0">Saving publishes it to members. Skip keeps it as a draft.</p></div>';
   }
   function sectionEditor() {
     var D = S.data, secs = D.sections, lib = D.library || [];
@@ -894,7 +917,7 @@
   function title() {
     if (S.role !== 'coach' || S.asMember) { if (S.sub === 'ex') return 'Exercise'; if (S.asMember || !S.data.client) return (S.access || S.asMember) ? { library: 'Library', saved: 'Saved', me: 'Account' }[S.tab] || 'Primal Roots' : 'Primal Roots'; if (S.sub === 'workout') return 'Workout'; if (S.sub === 'checkin') return 'Check-in'; if (S.sub === 'addfood') return 'Food log';
       return { today: 'Primal Roots', train: 'Train', library: 'Library', food: 'Food', chat: COACH.name, me: 'My plan' }[S.tab]; }
-    if (S.sub === 'client') return 'Client'; if (S.sub === 'addclient') return 'Add client'; if (S.sub === 'libedit') return 'Exercise'; if (S.sub === 'libimport') return 'Import'; if (S.sub === 'secedit') return 'Sections'; if (S.sub === 'tpledit') return 'Template'; if (S.sub === 'ptedit') return 'Program'; if (S.sub === 'assign') return 'Assign'; if (S.sub === 'foodedit') return 'Food'; if (S.sub === 'foodimport') return 'Import';
+    if (S.sub === 'client') return 'Client'; if (S.sub === 'addclient') return 'Add client'; if (S.sub === 'libedit') return 'Exercise'; if (S.sub === 'libimport') return 'Import'; if (S.sub === 'secedit') return 'Sections'; if (S.sub === 'qsort') return 'Quick sort'; if (S.sub === 'tpledit') return 'Template'; if (S.sub === 'ptedit') return 'Program'; if (S.sub === 'assign') return 'Assign'; if (S.sub === 'foodedit') return 'Food'; if (S.sub === 'foodimport') return 'Import';
     if (S.tab === 'inbox' && S.chatWith) { var c = cById(S.chatWith); return c ? c.full_name : 'Chat'; }
     return { today: 'Primal Roots', clients: 'Clients', library: 'Library', schedule: 'Schedule', inbox: 'Inbox' }[S.tab];
   }
@@ -907,7 +930,7 @@
     else if (!isCoach) body = S.sub === 'ex' ? exDetail(S.subId) : S.sub === 'workout' ? workoutDetail(S.subId) : S.sub === 'checkin' ? checkinScreen() : S.sub === 'addfood' ? addFood() :
       ({ today: clientToday, train: clientTrain, library: memberLibrary, food: clientFood, chat: function () { return chatView(S.data.messages, false, S.data.client.id); }, me: clientMe })[S.tab]();
     else body = S.sub === 'client' ? coachClient() : S.sub === 'addclient' ? '<div><p class="label">New client</p><h2>Add client</h2></div>' + clientForm(null) :
-      S.sub === 'ptedit' ? ptEditor() : S.sub === 'assign' ? assignScreen() : S.sub === 'libedit' ? libForm() : S.sub === 'libimport' ? importScreen() : S.sub === 'secedit' ? sectionEditor() : S.sub === 'foodedit' ? foodForm() : S.sub === 'foodimport' ? foodImportScreen() : S.sub === 'tpledit' ? templateEditor() :
+      S.sub === 'ptedit' ? ptEditor() : S.sub === 'assign' ? assignScreen() : S.sub === 'libedit' ? libForm() : S.sub === 'libimport' ? importScreen() : S.sub === 'secedit' ? sectionEditor() : S.sub === 'qsort' ? quickSort() : S.sub === 'foodedit' ? foodForm() : S.sub === 'foodimport' ? foodImportScreen() : S.sub === 'tpledit' ? templateEditor() :
       ({ today: coachToday, clients: coachClients, library: coachLibrary, schedule: coachSchedule, inbox: coachInbox })[S.tab]();
     var back = !!S.sub || (isCoach && S.tab === 'inbox' && S.chatWith);
     var tabs = isCoach ? COACH_TABS : member ? MEMBER_TABS : CLIENT_TABS, showTabs = isCoach || S.data.client || (member && (S.access || S.asMember));
@@ -1001,6 +1024,26 @@
           return;
         }
         case 'recheck': return start();
+        case 'qsstart': S.sub = 'qsort'; S.qsCat = null; window.scrollTo(0, 0); return draw();
+        case 'qsreset': S.qsSkip = {}; S.qsCat = null; return draw();
+        case 'qsskip': S.qsSkip = S.qsSkip || {}; S.qsSkip[d.id] = 1; S.qsCat = null; window.scrollTo(0, 0); return draw();
+        case 'qscat': {
+          S.qsCat = d.v;
+          document.querySelectorAll('.qsec[data-act="qscat"]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === d.v); });
+          return;
+        }
+        case 'qspre': { var se = document.getElementById('qs_sets'), re = document.getElementById('qs_reps'); if (se) se.value = d.s; if (re) re.value = d.r; return; }
+        case 'qssave': {
+          var qe = (D.library || []).find(function (x) { return String(x.id) === String(d.id); }) || {};
+          var qcat = S.qsCat || (CATS.indexOf(qe.category) > -1 ? qe.category : '');
+          if (!qcat) return toastLite('Tap a section first.');
+          var qrow = { name: val('qs_name') || qe.name, category: qcat, equipment: val('qs_eq') || null, default_sets: +val('qs_sets') || 3, default_reps: val('qs_reps') || null, default_load: val('qs_load') || null, cues: val('qs_cues') || null, hidden: false };
+          if (val('qs_focus') || qe.focus) qrow.focus = val('qs_focus') || null;
+          t.disabled = true; t.textContent = 'Saving…';
+          var qsv = await q(sb.from('exercise_library').update(qrow).eq('id', d.id).select().single());
+          D.library = D.library.map(function (x) { return x.id === qsv.id ? qsv : x; });
+          S.qsCat = null; window.scrollTo(0, 0); draw(); return toastLite('Saved and published.');
+        }
         case 'pubdrafts': {
           var ids = (D.library || []).filter(function (e) { return e.hidden && CATS.indexOf(e.category) > -1; }).map(function (e) { return e.id; });
           if (!ids.length) return;

@@ -179,3 +179,8 @@ select.inline{border:1px solid #c9c4ba;padding:6px 8px;font:400 13px/1.2 var(--u
 .starthere .list .li:last-child{border-bottom:0}
 button.chip{cursor:pointer;background:#fff}
 button.chip:disabled{opacity:.35;cursor:default}
+.qsecs{display:flex;flex-wrap:wrap;gap:6px}
+.qsec{font-size:13px;font-weight:500;line-height:1.1;font-family:inherit;padding:9px 10px;border:1px solid var(--rule);background:#fff;color:var(--ink);cursor:pointer;text-align:left}
+.qsec.small{font:500 11px/1 var(--mono);letter-spacing:.04em;padding:8px 9px}
+.qsec.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.qsec:active{transform:scale(.98)}

@@ -627,7 +627,7 @@
     return '<button class="li tap mrow" data-act="openex" data-id="' + esc(e.id) + '">' +
       '<span class="mthumb">' + (th ? '<img src="' + esc(th) + '" alt="" loading="lazy">' : '') + '</span>' +
       '<span class="mrtxt"><b>' + esc(e.name) + '</b><br><span class="small muted">' +
-      [e.focus, e.equipment, (e.default_sets ? e.default_sets + ' × ' + (e.default_reps || '') : '')].filter(Boolean).map(esc).join(' · ') + '</span></span>' +
+      [e.equipment, (e.default_sets ? e.default_sets + ' × ' + (e.default_reps || '') : '')].filter(Boolean).map(esc).join(' · ') + '</span></span>' +
       (S.data.favs && S.data.favs[e.id] ? '<span class="mfav" aria-label="Saved">♥</span>' : '') + '</button>';
   }
   function ytId(u) { var m = String(u || '').match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/); return m ? m[1] : ''; }
@@ -684,10 +684,8 @@
           : '<div class="empty"><h3>Library coming soon</h3><p class="small">' + COACH.name + ' is loading the exercises now. Check back shortly.</p></div>');
     }
     var inSecList = lib.filter(function (e) { return inSec(e, sec); });
-    var foci = []; inSecList.forEach(function (e) { if (e.focus && foci.indexOf(e.focus) < 0) foci.push(e.focus); }); foci.sort();
-    var list = S.mFocus ? inSecList.filter(function (e) { return e.focus === S.mFocus; }) : inSecList;
+    var list = inSecList;
     return '<div><button class="chip" data-act="msec" data-v="" style="cursor:pointer">← All sections</button></div>' + vCard(sec, inSecList.length, lib, 'div').replace('class="vsec"', 'class="vsec banner"') + search +
-      (foci.length > 1 ? '<div class="cats"><button class="chip' + (!S.mFocus ? ' on' : '') + '" data-act="mfocus" data-v="">All</button>' + foci.map(function (f) { return '<button class="chip' + (S.mFocus === f ? ' on' : '') + '" data-act="mfocus" data-v="' + esc(f) + '">' + esc(f) + '</button>'; }).join('') + '</div>' : '') +
       '<div class="list">' + list.map(libRow).join('') + '</div>';
   }
   function exDetail(id) {
@@ -695,7 +693,7 @@
     if (!e) return '<div class="empty">That exercise is no longer in the library.</div>';
     var fav = S.data.favs && S.data.favs[e.id];
     return videoEmbed(e.video_url) +
-      '<div><p class="label">' + esc(e.category || '') + (e.focus ? ' · ' + esc(e.focus) : '') + '</p><h2>' + esc(e.name) + '</h2>' + (e.equipment ? '<p class="muted small">' + esc(e.equipment) + '</p>' : '') + '</div>' +
+      '<div><p class="label">' + esc(e.category || '') + '</p><h2>' + esc(e.name) + '</h2>' + (e.equipment ? '<p class="muted small">' + esc(e.equipment) + '</p>' : '') + '</div>' +
       '<div class="stats"><div class="stat"><b>' + esc(e.default_sets || '—') + '</b><span>Sets</span></div><div class="stat"><b>' + esc(e.default_reps || '—') + '</b><span>Reps</span></div><div class="stat"><b>' + esc(e.default_load || '—') + '</b><span>Load</span></div></div>' +
       (e.cues ? '<div class="card"><p class="label">Coaching cues</p><p style="white-space:pre-line;margin:0">' + esc(e.cues) + '</p></div>' : '') +
       '<button class="btn ' + (fav ? 'ghost ' : '') + 'block" data-act="fav" data-id="' + esc(e.id) + '">' + (fav ? 'Saved ✓ (tap to remove)' : 'Save to my list') + '</button>';
@@ -814,7 +812,7 @@
           (nD ? '<button class="chip' + (f === '__drafts' ? ' on' : '') + '" data-act="libcat" data-v="__drafts">Drafts ' + nD + '</button>' : '') + '</div>';
       })() +
       '<div class="cats"><button class="chip' + (!f ? ' on' : '') + '" data-act="libcat" data-v="">All</button>' + CATS.map(function (c) { var n = lib.filter(function (e) { return inSec(e, c); }).length; return n ? '<button class="chip' + (f === c ? ' on' : '') + '" data-act="libcat" data-v="' + esc(c) + '">' + esc(c) + ' ' + n + '</button>' : ''; }).join('') + '</div>' +
-      '<div class="list">' + (list.length ? list.map(function (e) { return '<button class="li tap" data-act="editlib" data-id="' + e.id + '"><span><b>' + esc(e.name) + '</b>' + (e.hidden ? ' <span class="chip">Draft</span>' : '') +  (SEC_HIDDEN[e.category] ? ' <span class="chip">Hidden section</span>' : '') + '<br><span class="small muted">' + esc(e.category) + (e.focus ? ' · ' + esc(e.focus) : '') + (e.equipment ? ' · ' + esc(e.equipment) : '') + ' · ' + (e.default_sets || '') + ' × ' + esc(e.default_reps || '') + '</span></span>' + (e.video_url ? '<span class="chip ok">Video</span>' : '<span class="chip">No video</span>') + '</button>'; }).join('') : '<p class="muted small" style="padding:12px 0">' + (lib.length ? 'No exercises match.' : 'Your library is empty. Run the library setup code in Supabase, or add exercises with + New.') + '</p>') + '</div>' +
+      '<div class="list">' + (list.length ? list.map(function (e) { return '<button class="li tap" data-act="editlib" data-id="' + e.id + '"><span><b>' + esc(e.name) + '</b>' + (e.hidden ? ' <span class="chip">Draft</span>' : '') +  (SEC_HIDDEN[e.category] ? ' <span class="chip">Hidden section</span>' : '') + '<br><span class="small muted">' + esc(e.category) + (e.equipment ? ' · ' + esc(e.equipment) : '') + ' · ' + (e.default_sets || '') + ' × ' + esc(e.default_reps || '') + '</span></span>' + (e.video_url ? '<span class="chip ok">Video</span>' : '<span class="chip">No video</span>') + '</button>'; }).join('') : '<p class="muted small" style="padding:12px 0">' + (lib.length ? 'No exercises match.' : 'Your library is empty. Run the library setup code in Supabase, or add exercises with + New.') + '</p>') + '</div>' +
       '<button class="btn ghost block" data-act="libimport">Import from spreadsheet</button>' +
       '<button class="btn ghost block" data-go="secedit">Edit sections</button>' +
       '<button class="btn ghost block" data-act="qsall">Re-sort all exercises</button>' +
@@ -827,7 +825,6 @@
       '<div class="fld"><label for="lb_name">Name *</label><input id="lb_name" value="' + esc(e.name || '') + '"></div>' +
       (function () { if (S.lfFor !== (e.id || 'new')) { S.lfFor = e.id || 'new'; S.lfSel = e.id ? initSel(e) : (CATS.indexOf(S.libCat) > -1 ? [S.libCat] : []); } return secPick('lfSel'); })() +
       '<div class="fld"><label for="lb_eq">Equipment</label><input id="lb_eq" value="' + esc(e.equipment || '') + '" placeholder="Kettlebell"></div>' +
-      '<div class="fld"><label for="lb_focus">Focus (optional)</label><input id="lb_focus" value="' + esc(e.focus || '') + '" placeholder="Chest, Back, Glutes, Hamstrings…"></div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div class="fld"><label for="lb_sets">Sets</label><input id="lb_sets" inputmode="numeric" value="' + esc(e.default_sets || 3) + '"></div><div class="fld"><label for="lb_reps">Reps</label><input id="lb_reps" value="' + esc(e.default_reps || '') + '" placeholder="10"></div><div class="fld"><label for="lb_load">Load</label><input id="lb_load" value="' + esc(e.default_load || '') + '" placeholder="16 kg"></div></div>' +
       '<div class="fld"><label for="lb_cues">Coaching cues</label><textarea id="lb_cues" rows="3">' + esc(e.cues || '') + '</textarea></div>' +
       '<div class="fld"><label for="lb_vid">Demo video link</label><input id="lb_vid" value="' + esc(e.video_url || '') + '" placeholder="YouTube (unlisted), Google Drive or Bunny link"></div>' +
@@ -864,7 +861,7 @@
       '<div class="form">' +
       '<div class="fld"><label for="qs_name">Name</label><input id="qs_name" value="' + esc(e.name) + '"></div>' +
       secPick('qsSel') +
-      '<div class="two"><div class="fld"><label for="qs_eq">Equipment</label><input id="qs_eq" value="' + esc(e.equipment || '') + '" placeholder="None, Kettlebell…"></div><div class="fld"><label for="qs_focus">Focus</label><input id="qs_focus" value="' + esc(e.focus || '') + '" placeholder="Glutes, Back…"></div></div>' +
+      '<div class="fld"><label for="qs_eq">Equipment</label><input id="qs_eq" value="' + esc(e.equipment || '') + '" placeholder="None, Kettlebell…"></div>' +
       '<div class="fld"><label>Sets × reps</label><div class="qsecs">' + QS_PRESETS.map(function (p) { return '<button type="button" class="qsec small" data-act="qspre" data-s="' + p[0] + '" data-r="' + esc(p[1]) + '">' + p[0] + ' × ' + esc(p[1]) + '</button>'; }).join('') + '</div></div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div class="fld"><label for="qs_sets">Sets</label><input id="qs_sets" inputmode="numeric" value="' + esc(e.default_sets || 3) + '"></div><div class="fld"><label for="qs_reps">Reps</label><input id="qs_reps" value="' + esc(e.default_reps || '') + '"></div><div class="fld"><label for="qs_load">Load</label><input id="qs_load" value="' + esc(e.default_load || '') + '" placeholder="Bodyweight"></div></div>' +
       '<div class="fld"><label for="qs_cues">Cue</label><textarea id="qs_cues" rows="3" placeholder="One short, loose cue">' + esc(e.cues || '') + '</textarea></div>' +
@@ -1436,7 +1433,6 @@
           if (hEl && (hEl.checked || prevE.hidden)) lrow.hidden = hEl.checked;
           if (fEl && (fEl.checked || prevE.featured)) lrow.featured = fEl.checked;
           lrow.extra_sections = S.lfSel.slice(1);
-          if (val('lb_focus') || (d.id && ((D.library || []).find(function (x) { return x.id === d.id; }) || {}).focus)) lrow.focus = val('lb_focus') || null;
           if (!lrow.name) return toast('Give the exercise a name.');
           var lsaved = d.id ? await q(sb.from('exercise_library').update(lrow).eq('id', d.id).select().single()) : await q(sb.from('exercise_library').insert(lrow).select().single());
           D.library = (D.library || []).filter(function (x) { return x.id !== lsaved.id; }).concat([lsaved]).sort(function (a, b) { return a.category.localeCompare(b.category) || a.name.localeCompare(b.name); });

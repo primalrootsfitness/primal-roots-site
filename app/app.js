@@ -46,7 +46,7 @@
     heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
     check: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>'
   };
-  var MARK = '<svg class="mk" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#15130F" stroke-linecap="round" stroke-linejoin="round"><circle cx="100" cy="100" r="92" stroke-width="10"/><g transform="translate(100 104) scale(0.62) translate(-105 -120)" stroke-width="12"><path d="M60 40 C60 64 58 80 52 94 C44 104 40 112 44 120 H158 C168 120 170 110 162 106 C140 100 118 92 102 82 C92 76 86 64 84 50 V40"/></g><path d="M34 104 H166" stroke="#A4471E" stroke-width="7"/><g transform="translate(100 104) scale(0.58) translate(-100 -82)" stroke-width="13"><path d="M100 82 V180"/><path d="M100 96 C86 112 66 120 44 126"/><path d="M100 96 C114 112 134 120 156 126"/><path d="M100 124 C88 140 72 150 56 162"/><path d="M100 124 C112 140 128 150 144 162"/></g></g></svg>';
+  var MARK = '<svg class="mk" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="100" cy="100" r="92" stroke-width="10"/><g transform="translate(100 104) scale(0.62) translate(-105 -120)" stroke-width="12"><path d="M60 40 C60 64 58 80 52 94 C44 104 40 112 44 120 H158 C168 120 170 110 162 106 C140 100 118 92 102 82 C92 76 86 64 84 50 V40"/></g><path d="M34 104 H166" stroke="#A4471E" stroke-width="7"/><g transform="translate(100 104) scale(0.58) translate(-100 -82)" stroke-width="13"><path d="M100 82 V180"/><path d="M100 96 C86 112 66 120 44 126"/><path d="M100 96 C114 112 134 120 156 126"/><path d="M100 124 C88 140 72 150 56 162"/><path d="M100 124 C112 140 128 150 144 162"/></g></g></svg>';
 
   /* ---------- auth ---------- */
   async function boot() {
@@ -624,6 +624,36 @@
       [e.focus, e.equipment, (e.default_sets ? e.default_sets + ' × ' + (e.default_reps || '') : '')].filter(Boolean).map(esc).join(' · ') + '</span></span>' +
       (S.data.favs && S.data.favs[e.id] ? '<span class="chip ok">Saved</span>' : e.video_url ? '<span class="chip">Video</span>' : '') + '</button>';
   }
+  function ytId(u) { var m = String(u || '').match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/); return m ? m[1] : ''; }
+  function secCover(c, lib) {
+    var sx = (S.data.sections || []).find(function (x) { return x.name === c; }) || {};
+    var pick = sx.cover_id ? lib.find(function (e) { return String(e.id) === String(sx.cover_id); }) : null;
+    if (!pick || !ytId(pick.video_url)) pick = lib.find(function (e) { return inSec(e, c) && ytId(e.video_url); });
+    return pick ? ytId(pick.video_url) : '';
+  }
+  function vCard(c, n, lib, tag) {
+    var yt = secCover(c, lib);
+    return '<' + (tag || 'button') + ' class="vsec"' + (tag ? '' : ' data-act="msec" data-v="' + esc(c) + '"') + '><div class="vbg"' + (yt ? ' data-yt="' + yt + '"' : '') + '></div><div class="vshade"></div>' +
+      '<div class="vtxt"><span class="vcount">' + n + ' exercise' + (n === 1 ? '' : 's') + '</span><b>' + esc(c) + '</b><span class="vblurb">' + esc(CAT_BLURB[c] || '') + '</span></div></' + (tag || 'button') + '>';
+  }
+  /* Play section cover videos only while they're on screen. */
+  var covObs = null;
+  function mountCovers() {
+    if (covObs) { covObs.disconnect(); covObs = null; }
+    var els = root.querySelectorAll('.vbg[data-yt]'); if (!els.length || !window.IntersectionObserver) return;
+    covObs = new IntersectionObserver(function (ents) {
+      ents.forEach(function (en) {
+        var el = en.target, id = el.dataset.yt;
+        if (en.isIntersecting && !el.firstChild) {
+          var f = document.createElement('iframe');
+          f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&mute=1&loop=1&playlist=' + id + '&controls=0&playsinline=1&modestbranding=1&rel=0&disablekb=1&fs=0&iv_load_policy=3';
+          f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.setAttribute('tabindex', '-1'); f.setAttribute('aria-hidden', 'true'); f.title = '';
+          el.appendChild(f);
+        } else if (!en.isIntersecting && el.firstChild) { el.innerHTML = ''; }
+      });
+    }, { threshold: 0.2 });
+    els.forEach(function (el) { covObs.observe(el); });
+  }
   function memberLibrary() {
     var lib = memberLib(), sec = S.mSec, qy = (S.mQ || '').trim().toLowerCase();
     var search = '<input id="mq" class="libsearch" type="search" placeholder="Search ' + lib.length + ' exercises" value="' + esc(S.mQ || '') + '" aria-label="Search exercises">';
@@ -634,16 +664,14 @@
     }
     if (!sec) {
       var secs = CATS.map(function (c) { return [c, lib.filter(function (e) { return inSec(e, c); }).length]; }).filter(function (x) { return x[1]; });
-      var feat = lib.filter(function (e) { return e.featured; });
-      return '<div><p class="label">Primal Roots</p><h2>Exercise library</h2><p class="muted small">Holistic, fascia-based training for every level. Pick a section or search.</p></div>' +
-        (feat.length ? '<div class="starthere"><p class="label">Start here</p><div class="list">' + feat.map(exRow).join('') + '</div></div>' : '') + search +
+      return '<div class="mhero"><p class="label">Primal Roots</p><h2>Train the whole system</h2><p class="muted">Holistic, fascia-based training for every level.</p></div>' + search +
         (secs.length ? (function () {
-          var card = function (x) { return '<button class="sec" data-act="msec" data-v="' + esc(x[0]) + '"><b>' + esc(x[0]) + '</b><span>' + esc(CAT_BLURB[x[0]] || '') + '</span><i>' + x[1] + ' exercise' + (x[1] === 1 ? '' : 's') + '</i></button>'; };
+          var card = function (x) { return vCard(x[0], x[1], lib); };
           var names = GROUPS.map(function (g) { return g[0]; }), out = '';
           GROUPS.concat([['More', '']]).forEach(function (g) {
             var gs = secs.filter(function (x) { var sg = SEC_GROUP[x[0]] || ''; return g[0] === 'More' ? names.indexOf(sg) < 0 : sg === g[0]; });
             if (!gs.length) return;
-            out += '<div class="grp"><h3>' + esc(g[0]) + '</h3>' + (g[1] ? '<p class="muted small">' + esc(g[1]) + '</p>' : '') + '<div class="secgrid">' + gs.map(card).join('') + '</div></div>';
+            out += '<div class="grp"><p class="label">' + esc(g[0]) + '</p>' + (g[1] ? '<p class="muted small">' + esc(g[1]) + '</p>' : '') + '<div class="vlist">' + gs.map(card).join('') + '</div></div>';
           });
           return out;
         })()
@@ -652,7 +680,7 @@
     var inSecList = lib.filter(function (e) { return inSec(e, sec); });
     var foci = []; inSecList.forEach(function (e) { if (e.focus && foci.indexOf(e.focus) < 0) foci.push(e.focus); }); foci.sort();
     var list = S.mFocus ? inSecList.filter(function (e) { return e.focus === S.mFocus; }) : inSecList;
-    return '<div><button class="chip" data-act="msec" data-v="" style="cursor:pointer">← All sections</button><h2 style="margin-top:10px">' + esc(sec) + '</h2><p class="muted small">' + esc(CAT_BLURB[sec] || '') + '</p></div>' + search +
+    return '<div><button class="chip" data-act="msec" data-v="" style="cursor:pointer">← All sections</button></div>' + vCard(sec, inSecList.length, lib, 'div').replace('class="vsec"', 'class="vsec banner"') + search +
       (foci.length > 1 ? '<div class="cats"><button class="chip' + (!S.mFocus ? ' on' : '') + '" data-act="mfocus" data-v="">All</button>' + foci.map(function (f) { return '<button class="chip' + (S.mFocus === f ? ' on' : '') + '" data-act="mfocus" data-v="' + esc(f) + '">' + esc(f) + '</button>'; }).join('') + '</div>' : '') +
       '<div class="list">' + list.map(exRow).join('') + '</div>';
   }
@@ -735,7 +763,7 @@
           (nD ? '<button class="chip' + (f === '__drafts' ? ' on' : '') + '" data-act="libcat" data-v="__drafts">Drafts ' + nD + '</button>' : '') + '</div>';
       })() +
       '<div class="cats"><button class="chip' + (!f ? ' on' : '') + '" data-act="libcat" data-v="">All</button>' + CATS.map(function (c) { var n = lib.filter(function (e) { return inSec(e, c); }).length; return n ? '<button class="chip' + (f === c ? ' on' : '') + '" data-act="libcat" data-v="' + esc(c) + '">' + esc(c) + ' ' + n + '</button>' : ''; }).join('') + '</div>' +
-      '<div class="list">' + (list.length ? list.map(function (e) { return '<button class="li tap" data-act="editlib" data-id="' + e.id + '"><span><b>' + esc(e.name) + '</b>' + (e.hidden ? ' <span class="chip">Draft</span>' : '') + (e.featured ? ' <span class="chip ok">Start here</span>' : '') + (SEC_HIDDEN[e.category] ? ' <span class="chip">Hidden section</span>' : '') + '<br><span class="small muted">' + esc(e.category) + (e.focus ? ' · ' + esc(e.focus) : '') + (e.equipment ? ' · ' + esc(e.equipment) : '') + ' · ' + (e.default_sets || '') + ' × ' + esc(e.default_reps || '') + '</span></span>' + (e.video_url ? '<span class="chip ok">Video</span>' : '<span class="chip">No video</span>') + '</button>'; }).join('') : '<p class="muted small" style="padding:12px 0">' + (lib.length ? 'No exercises match.' : 'Your library is empty. Run the library setup code in Supabase, or add exercises with + New.') + '</p>') + '</div>' +
+      '<div class="list">' + (list.length ? list.map(function (e) { return '<button class="li tap" data-act="editlib" data-id="' + e.id + '"><span><b>' + esc(e.name) + '</b>' + (e.hidden ? ' <span class="chip">Draft</span>' : '') +  (SEC_HIDDEN[e.category] ? ' <span class="chip">Hidden section</span>' : '') + '<br><span class="small muted">' + esc(e.category) + (e.focus ? ' · ' + esc(e.focus) : '') + (e.equipment ? ' · ' + esc(e.equipment) : '') + ' · ' + (e.default_sets || '') + ' × ' + esc(e.default_reps || '') + '</span></span>' + (e.video_url ? '<span class="chip ok">Video</span>' : '<span class="chip">No video</span>') + '</button>'; }).join('') : '<p class="muted small" style="padding:12px 0">' + (lib.length ? 'No exercises match.' : 'Your library is empty. Run the library setup code in Supabase, or add exercises with + New.') + '</p>') + '</div>' +
       '<button class="btn ghost block" data-act="libimport">Import from spreadsheet</button>' +
       '<button class="btn ghost block" data-go="secedit">Edit sections</button>' +
       '<button class="btn block" data-act="asmember">View as a Library member</button>');
@@ -751,7 +779,7 @@
       '<div class="fld"><label for="lb_vid">Demo video link</label><input id="lb_vid" value="' + esc(e.video_url || '') + '" placeholder="YouTube (unlisted), Google Drive or Bunny link"></div>' +
       '<div class="fld"><label>Also show in</label><div class="qsecs">' + CATS.map(function (c) { return '<label class="qsec small" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-also="' + esc(c) + '"' + ((e.extra_sections || []).indexOf(c) > -1 ? ' checked' : '') + '>' + esc(c) + '</label>'; }).join('') + '</div></div>' +
       '<label class="tick"><input type="checkbox" id="lb_hidden"' + (e.hidden ? ' checked' : '') + '> <span><b>Draft</b>: hide from members until it\'s ready</span></label>' +
-      '<label class="tick"><input type="checkbox" id="lb_feat"' + (e.featured ? ' checked' : '') + '> <span><b>Start here</b>: pin to the top of the member home screen</span></label>' +
+
       '<button class="btn block" data-act="savelib" data-id="' + (e.id || '') + '">Save exercise</button>' +
       (e.id ? '<button class="x" style="width:auto;padding:0 10px;justify-self:start" data-act="dellib" data-id="' + e.id + '">Delete from library</button>' : '') + '</div>';
   }
@@ -789,6 +817,7 @@
       '<div class="list">' + secs.map(function (x, i) {
         var n = lib.filter(function (e) { return inSec(e, x.name); }).length;
         if (S.secEdit === x.name) return '<div class="card"><div class="fld"><label for="se_name">Section name</label><input id="se_name" value="' + esc(x.name) + '"></div><div class="fld"><label for="se_blurb">Description</label><textarea id="se_blurb" rows="2">' + esc(x.blurb || '') + '</textarea></div>' +
+          (function () { var vids = lib.filter(function (e) { return inSec(e, x.name) && ytId(e.video_url); }); return '<div class="fld"><label for="se_cover">Cover video (plays on the section card)</label><select id="se_cover"><option value="">Automatic (first exercise with a video)</option>' + vids.map(function (e) { return '<option value="' + esc(e.id) + '"' + (String(x.cover_id || '') === String(e.id) ? ' selected' : '') + '>' + esc(e.name) + '</option>'; }).join('') + '</select></div>'; })() +
           '<div class="fld"><label for="se_grp">Category</label><select id="se_grp">' + GROUPS.map(function (g) { return '<option' + (x.grp === g[0] ? ' selected' : '') + '>' + esc(g[0]) + '</option>'; }).join('') + '</select></div>' +
           '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn ghost" data-act="secx">Cancel</button><button class="btn" data-act="secsave" data-v="' + esc(x.name) + '">Save</button></div>' +
           (n ? '<p class="small muted" style="margin:8px 0 0">To delete this section, move or delete its ' + n + ' exercise' + (n === 1 ? '' : 's') + ' first.</p>' : '<button class="linkbtn" data-act="secdel" data-v="' + esc(x.name) + '">Delete section</button>') + '</div>';
@@ -959,6 +988,8 @@
         var dot = isCoach ? (t[0] === 'inbox' && Object.keys(S.data.unread || {}).some(function (k) { return S.data.unread[k]; })) : (t[0] === 'chat' && S.data.unread > 0);
         return '<button class="tab" data-tab="' + t[0] + '"' + (S.tab === t[0] ? ' aria-current="page"' : '') + '>' + ICON[t[2]] + t[1] + (dot ? '<i class="dot"></i>' : '') + '</button>';
       }).join('') + '</nav>' : '') + toastHtml();
+    document.body.classList.toggle('mtheme', !!(member && (S.access || S.asMember)));
+    mountCovers();
     if (root.querySelector('.chat')) window.scrollTo(0, document.body.scrollHeight);
   }
   function toastHtml() { return S.toast ? '<div class="toast" role="status">' + esc(S.toast) + '</div>' : ''; }
@@ -1094,6 +1125,7 @@
           if (!nn) return toast('Give the section a name.');
           if (nn !== old && D.sections.some(function (x) { return x.name.toLowerCase() === nn.toLowerCase(); })) return toast('There is already a section with that name.');
           var supd = { name: nn, blurb: nb || null }; if (document.getElementById('se_grp')) supd.grp = val('se_grp');
+          var cvEl = document.getElementById('se_cover'); if (cvEl && (cvEl.value || (D.sections.find(function (x) { return x.name === old; }) || {}).cover_id)) supd.cover_id = cvEl.value || null;
           await q(sb.from('library_sections').update(supd).eq('name', old));
           if (nn !== old) {
             await q(sb.from('exercise_library').update({ category: nn }).eq('category', old)); (D.library || []).forEach(function (e) { if (e.category === old) e.category = nn; });

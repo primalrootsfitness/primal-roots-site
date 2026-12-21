@@ -183,3 +183,6 @@ end $$;
 -- 10) Two big categories: strength/power/aesthetics and mobility/fascia.
 update public.library_sections set grp = 'Strength, Power & Aesthetics'
   where grp in ('Aesthetics & Hypertrophy', 'Functional Strength & Power');
+
+-- 11) Cover video for each section card.
+alter table public.library_sections add column if not exists cover_id text;

@@ -619,10 +619,14 @@
     if (/\.(mp4|mov|m4v|webm)(\?|#|$)/i.test(url)) return '<div class="vid"><video src="' + esc(url) + '" controls playsinline preload="metadata"></video></div>';
     return '<a class="btn ghost block" href="' + esc(url) + '" target="_blank" rel="noopener">Watch the demo</a>';
   }
-  function exRow(e) {
-    return '<button class="li tap" data-act="openex" data-id="' + esc(e.id) + '"><span><b>' + esc(e.name) + '</b><br><span class="small muted">' +
+  function ytThumb(u) { var id = ytId(u); if (id) return 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg'; var m = String(u || '').match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/); return m ? 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w240' : ''; }
+  function libRow(e) {
+    var th = ytThumb(e.video_url);
+    return '<button class="li tap mrow" data-act="openex" data-id="' + esc(e.id) + '">' +
+      '<span class="mthumb">' + (th ? '<img src="' + esc(th) + '" alt="" loading="lazy">' : '') + '</span>' +
+      '<span class="mrtxt"><b>' + esc(e.name) + '</b><br><span class="small muted">' +
       [e.focus, e.equipment, (e.default_sets ? e.default_sets + ' × ' + (e.default_reps || '') : '')].filter(Boolean).map(esc).join(' · ') + '</span></span>' +
-      (S.data.favs && S.data.favs[e.id] ? '<span class="chip ok">Saved</span>' : e.video_url ? '<span class="chip">Video</span>' : '') + '</button>';
+      (S.data.favs && S.data.favs[e.id] ? '<span class="mfav" aria-label="Saved">♥</span>' : '') + '</button>';
   }
   function ytId(u) { var m = String(u || '').match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/); return m ? m[1] : ''; }
   function secCover(c, lib) {
@@ -660,7 +664,7 @@
     if (qy) {
       var hits = lib.filter(function (e) { return (e.name + ' ' + (e.category || '') + ' ' + (e.focus || '') + ' ' + (e.equipment || '') + ' ' + (e.cues || '')).toLowerCase().indexOf(qy) > -1; });
       return '<div><p class="label">Search</p><h2>' + hits.length + ' result' + (hits.length === 1 ? '' : 's') + '</h2></div>' + search +
-        '<div class="list">' + (hits.length ? hits.map(exRow).join('') : '<p class="muted small" style="padding:12px 0">Nothing matches that yet.</p>') + '</div>';
+        '<div class="list">' + (hits.length ? hits.map(libRow).join('') : '<p class="muted small" style="padding:12px 0">Nothing matches that yet.</p>') + '</div>';
     }
     if (!sec) {
       var secs = CATS.map(function (c) { return [c, lib.filter(function (e) { return inSec(e, c); }).length]; }).filter(function (x) { return x[1]; });
@@ -682,7 +686,7 @@
     var list = S.mFocus ? inSecList.filter(function (e) { return e.focus === S.mFocus; }) : inSecList;
     return '<div><button class="chip" data-act="msec" data-v="" style="cursor:pointer">← All sections</button></div>' + vCard(sec, inSecList.length, lib, 'div').replace('class="vsec"', 'class="vsec banner"') + search +
       (foci.length > 1 ? '<div class="cats"><button class="chip' + (!S.mFocus ? ' on' : '') + '" data-act="mfocus" data-v="">All</button>' + foci.map(function (f) { return '<button class="chip' + (S.mFocus === f ? ' on' : '') + '" data-act="mfocus" data-v="' + esc(f) + '">' + esc(f) + '</button>'; }).join('') + '</div>' : '') +
-      '<div class="list">' + list.map(exRow).join('') + '</div>';
+      '<div class="list">' + list.map(libRow).join('') + '</div>';
   }
   function exDetail(id) {
     var e = (S.data.library || []).find(function (x) { return String(x.id) === String(id); });
@@ -697,7 +701,7 @@
   function savedView() {
     var D = S.data, list = memberLib().filter(function (e) { return D.favs && D.favs[e.id]; });
     return '<div><p class="label">Your list</p><h2>Saved exercises</h2></div>' +
-      (list.length ? '<div class="list">' + list.map(exRow).join('') + '</div>' : '<div class="empty"><h3>Nothing saved yet</h3><p class="small">Open any exercise and tap Save to build your own go-to list.</p><button class="btn ghost" data-tab="library">Browse the library</button></div>');
+      (list.length ? '<div class="list">' + list.map(libRow).join('') + '</div>' : '<div class="empty"><h3>Nothing saved yet</h3><p class="small">Open any exercise and tap Save to build your own go-to list.</p><button class="btn ghost" data-tab="library">Browse the library</button></div>');
   }
   function memberStatus() {
     var m = S.data.membership; if (!m) return null;

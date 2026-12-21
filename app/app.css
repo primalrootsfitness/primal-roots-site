@@ -224,3 +224,8 @@ body.mtheme .fld input,body.mtheme .fld textarea,body.mtheme .fld select{backgro
 body.mtheme .vid{background:#000;border-radius:14px;overflow:hidden}
 body.mtheme .vid.none{color:#8d867b}
 body.mtheme .stat{background:#14120E}
+.mrow{gap:12px;justify-content:flex-start}
+.mthumb{width:74px;height:74px;flex:0 0 auto;border-radius:10px;overflow:hidden;background:var(--rule);position:relative}
+.mthumb img{width:100%;height:100%;object-fit:cover;transform:scale(1.8);display:block}
+.mrtxt{flex:1;min-width:0}
+.mfav{color:var(--rust);font-size:18px;flex:0 0 auto}

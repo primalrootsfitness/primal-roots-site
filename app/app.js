@@ -789,6 +789,8 @@
       (e.id ? '<button class="x" style="width:auto;padding:0 10px;justify-self:start" data-act="dellib" data-id="' + e.id + '">Delete from library</button>' : '') + '</div>';
   }
   var QS_PRESETS = [['3', '10'], ['3', '8 each'], ['3', '12'], ['4', '6'], ['3', '30s'], ['2', '60s'], ['1', '30-60s'], ['3', '20 yd']];
+  function qsLoad() { try { return JSON.parse(localStorage.getItem('pr_resort_done') || '{}') || {}; } catch (x) { return {}; } }
+  function qsStore() { try { localStorage.setItem('pr_resort_done', JSON.stringify(S.qsDone || {})); } catch (x) {} }
   function qsQueue() {
     var lib = S.data.library || [];
     if (S.qsAll) return lib.slice().sort(function (a, b) { return (b.hidden ? 1 : 0) - (a.hidden ? 1 : 0) || String(a.category).localeCompare(String(b.category)) || a.name.localeCompare(b.name); }).filter(function (e) { return !(S.qsDone || {})[e.id] && !(S.qsSkip || {})[e.id]; });
@@ -806,10 +808,11 @@
   function initSel(e) { return (CATS.indexOf(e.category) > -1 ? [e.category] : []).concat((e.extra_sections || []).filter(function (z) { return CATS.indexOf(z) > -1 && z !== e.category; })); }
   function quickSort() {
     var q0 = qsQueue(), e = q0[0], total = (S.data.library || []).length, left = q0.length;
+    if (!e && S.qsAll) return '<div class="empty" style="margin-top:20px"><h3>All ' + total + ' re-sorted</h3><p>Every exercise has been through re-sort.</p><button class="btn ghost" data-act="qsrestart">Start over from the top</button></div>';
     if (!e) return '<div class="empty" style="margin-top:20px"><h3>All caught up</h3><p>Every exercise has been reviewed and published.' + (Object.keys(S.qsSkip || {}).length ? ' You skipped ' + Object.keys(S.qsSkip).length + '; they\'re still drafts.' : '') + '</p><button class="btn ghost" data-act="qsreset">Go through skipped ones</button></div>';
     if (!S.qsSel || S.qsFor !== e.id) { S.qsFor = e.id; S.qsSel = initSel(e); }
     return videoEmbed(e.video_url) +
-      '<div class="row"><p class="label">' + (S.qsAll ? left + ' left · re-sorting all' : left + ' left to review · ' + (total - left) + ' done') + '</p><button class="chip" data-act="qsskip" data-id="' + esc(e.id) + '">Skip</button></div>' +
+      '<div class="row"><p class="label">' + (S.qsAll ? left + ' left · ' + (total - left) + ' re-sorted · <button class="linkbtn" data-act="qsrestart" style="font-size:11px;padding:0">start over</button>' : left + ' left to review · ' + (total - left) + ' done') + '</p><button class="chip" data-act="qsskip" data-id="' + esc(e.id) + '">Skip</button></div>' +
       '<div class="form">' +
       '<div class="fld"><label for="qs_name">Name</label><input id="qs_name" value="' + esc(e.name) + '"></div>' +
       secPick('qsSel') +
@@ -1088,7 +1091,8 @@
           return;
         }
         case 'recheck': return start();
-        case 'qsall': S.sub = 'qsort'; S.qsAll = true; S.qsDone = {}; S.qsSkip = {}; S.qsSel = null; S.qsFor = null; window.scrollTo(0, 0); return draw();
+        case 'qsall': S.sub = 'qsort'; S.qsAll = true; S.qsDone = qsLoad(); S.qsSkip = {}; S.qsSel = null; S.qsFor = null; window.scrollTo(0, 0); return draw();
+        case 'qsrestart': S.qsDone = {}; qsStore(); S.qsSel = null; S.qsFor = null; window.scrollTo(0, 0); return draw();
         case 'qsstart': S.sub = 'qsort'; S.qsAll = false; S.qsSel = null; S.qsFor = null; window.scrollTo(0, 0); return draw();
         case 'qsreset': S.qsSkip = {}; S.qsCat = null; return draw();
         case 'qsskip': S.qsSkip = S.qsSkip || {}; S.qsSkip[d.id] = 1; S.qsSel = null; S.qsFor = null; window.scrollTo(0, 0); return draw();
@@ -1108,7 +1112,7 @@
           t.disabled = true; t.textContent = 'Saving…';
           var qsv = await q(sb.from('exercise_library').update(qrow).eq('id', d.id).select().single());
           D.library = D.library.map(function (x) { return x.id === qsv.id ? qsv : x; });
-          S.qsDone = S.qsDone || {}; S.qsDone[qsv.id] = 1;
+          S.qsDone = S.qsDone || {}; S.qsDone[qsv.id] = 1; if (S.qsAll) qsStore();
           S.qsSel = null; S.qsFor = null; window.scrollTo(0, 0); draw(); return toastLite('Saved and published.');
         }
         case 'pubdrafts': {

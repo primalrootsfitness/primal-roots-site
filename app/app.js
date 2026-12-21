@@ -792,7 +792,7 @@
   var SEC_GROUP = {};
   function inSec(e, c) { return e.category === c || (e.extra_sections || []).indexOf(c) > -1; }
   function findCat(x) { x = String(x || '').trim().toLowerCase(); return CATS.find(function (k) { return k.toLowerCase() === x; }) || CAT_ALIAS[x] || null; }
-  function libMatches(e, f, qy) { return (!f || (f === '__unsorted' ? CATS.indexOf(e.category) < 0 : f === '__drafts' ? e.hidden : inSec(e, f))) && (!qy || (e.name + ' ' + (e.equipment || '') + ' ' + (e.cues || '')).toLowerCase().indexOf(qy) > -1); }
+  function libMatches(e, f, qy) { return (!f || (f === '__unsorted' ? CATS.indexOf(e.category) < 0 : f === '__drafts' ? e.hidden : f === '__resorted' ? !!qsLoad()[e.id] : inSec(e, f))) && (!qy || (e.name + ' ' + (e.equipment || '') + ' ' + (e.cues || '')).toLowerCase().indexOf(qy) > -1); }
   function coachLibrary() {
     var D = S.data, lib = D.library || [], f = S.libCat || '', qy = (S.libQ || '').toLowerCase();
     var list = lib.filter(function (e) { return libMatches(e, f, qy); });
@@ -810,6 +810,9 @@
           (ready ? '<button class="btn ghost block" data-act="pubdrafts" style="margin-top:8px">Publish ' + ready + ' sorted draft' + (ready === 1 ? '' : 's') + ' without reviewing</button>' : '') + '</div>' : '') +
           '<div class="cats">' + (nU ? '<button class="chip' + (f === '__unsorted' ? ' on' : '') + '" data-act="libcat" data-v="__unsorted" style="border-color:var(--rust);color:var(--rust)">Unsorted ' + nU + '</button>' : '') +
           (nD ? '<button class="chip' + (f === '__drafts' ? ' on' : '') + '" data-act="libcat" data-v="__drafts">Drafts ' + nD + '</button>' : '') + '</div>';
+      })() + (function () {
+        var done = qsLoad(), nR = lib.filter(function (e) { return done[e.id]; }).length;
+        return nR ? '<div class="cats"><button class="chip' + (f === '__resorted' ? ' on' : '') + '" data-act="libcat" data-v="__resorted">Re-sorted ' + nR + '</button></div>' : '';
       })() +
       '<div class="cats"><button class="chip' + (!f ? ' on' : '') + '" data-act="libcat" data-v="">All</button>' + CATS.map(function (c) { var n = lib.filter(function (e) { return inSec(e, c); }).length; return n ? '<button class="chip' + (f === c ? ' on' : '') + '" data-act="libcat" data-v="' + esc(c) + '">' + esc(c) + ' ' + n + '</button>' : ''; }).join('') + '</div>' +
       '<div class="list">' + (list.length ? list.map(function (e) { return '<button class="li tap" data-act="editlib" data-id="' + e.id + '"><span><b>' + esc(e.name) + '</b>' + (e.hidden ? ' <span class="chip">Draft</span>' : '') +  (SEC_HIDDEN[e.category] ? ' <span class="chip">Hidden section</span>' : '') + '<br><span class="small muted">' + esc(e.category) + (e.equipment ? ' · ' + esc(e.equipment) : '') + ' · ' + (e.default_sets || '') + ' × ' + esc(e.default_reps || '') + '</span></span>' + (e.video_url ? '<span class="chip ok">Video</span>' : '<span class="chip">No video</span>') + '</button>'; }).join('') : '<p class="muted small" style="padding:12px 0">' + (lib.length ? 'No exercises match.' : 'Your library is empty. Run the library setup code in Supabase, or add exercises with + New.') + '</p>') + '</div>' +

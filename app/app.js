@@ -711,7 +711,7 @@
   /* Old section names still import into the right new section. */
   var CAT_ALIAS = { 'feet & ankles': 'Feet & Ankles', 'feet': 'Feet & Ankles', 'legs': 'Lower Body', 'chest': 'Upper Body', 'back': 'Upper Body', 'shoulders': 'Upper Body', 'arms': 'Upper Body', 'core': 'Core & Rotation', 'rotation': 'Core & Rotation', 'static holds': 'Core & Rotation', 'plyos': 'Power', 'carries': 'Conditioning', 'mobility': 'Mobility & Elasticity', 'warm-ups': 'Warm-ups & Fascia Flow', 'warmups': 'Warm-ups & Fascia Flow', 'vertical': 'Vertical Jump', 'speed': 'Speed & Agility', 'agility': 'Speed & Agility', 'hand-eye': 'Hand-Eye Coordination' };
   var OLD_FOCUS = { legs: 'Legs', chest: 'Chest', back: 'Back', shoulders: 'Shoulders', arms: 'Arms', carries: 'Carries', 'static holds': 'Static holds', rotation: 'Rotation', plyos: 'Plyos' };
-  var GROUPS = [['Aesthetics & Hypertrophy', 'Build muscle and look the part.'], ['Functional Strength & Power', 'Rotational strength, core power, speed and vertical.'], ['Mobility & Fascia', 'Fascial flow, mobility, low back and hips, feet and elasticity.']];
+  var GROUPS = [['Strength, Power & Aesthetics', 'Functional and rotational strength, power, speed and vertical, plus muscle and aesthetics.'], ['Mobility & Fascia', 'Fascial flow, mobility, low back and hips, feet and elasticity.']];
   var SEC_GROUP = {};
   function inSec(e, c) { return e.category === c || (e.extra_sections || []).indexOf(c) > -1; }
   function findCat(x) { x = String(x || '').trim().toLowerCase(); return CATS.find(function (k) { return k.toLowerCase() === x; }) || CAT_ALIAS[x] || null; }

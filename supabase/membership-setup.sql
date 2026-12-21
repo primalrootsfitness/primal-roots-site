@@ -179,3 +179,7 @@ do $$ begin
     update public.library_sections set blurb = 'Rotational strength and power, and a core that transfers force.' where name = 'Core & Rotation';
   end if;
 end $$;
+
+-- 10) Two big categories: strength/power/aesthetics and mobility/fascia.
+update public.library_sections set grp = 'Strength, Power & Aesthetics'
+  where grp in ('Aesthetics & Hypertrophy', 'Functional Strength & Power');

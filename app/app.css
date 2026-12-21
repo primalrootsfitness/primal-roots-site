@@ -235,3 +235,19 @@ body.mtheme .stat{background:#14120E}
 .cov i{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 5px;font:500 10px/1.2 var(--ui);font-style:normal;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.8));text-align:left}
 .cov.on{border-color:var(--rust);box-shadow:0 0 0 2px var(--rust)}
 .covauto{display:grid;place-items:center;height:100%;font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--stone)}
+/* Learn */
+.arts{display:grid;gap:10px}
+.art{display:flex;gap:14px;align-items:center;text-align:left;width:100%;padding:18px 16px;border:1px solid var(--rule);background:var(--paper);border-radius:14px;cursor:pointer;color:inherit}
+.artn{font:400 34px/1 var(--display);color:var(--rust);flex:0 0 auto;min-width:36px}
+.artt{display:grid;gap:4px;flex:1;min-width:0}
+.artt b{font:400 22px/1.05 var(--display);letter-spacing:.03em}
+.artt span{font-size:13.5px;line-height:1.4;color:var(--stone)}
+.arta{color:var(--stone);font-size:18px;flex:0 0 auto}
+body.mtheme .art{background:#14120E}
+.artbody{display:grid;gap:12px;max-width:62ch}
+.artbody h2{font-size:38px;line-height:.98}
+.artbody .lede{font-size:17px;line-height:1.45;color:var(--stone);margin:0}
+.artbody h3{font:400 24px/1.05 var(--display);letter-spacing:.03em;margin:14px 0 0;color:var(--rust)}
+.artbody p{margin:0;font-size:16px;line-height:1.65}
+.artbody ul{margin:0;padding-left:20px;display:grid;gap:6px;font-size:16px;line-height:1.55}
+.artbody li::marker{color:var(--rust)}

@@ -186,3 +186,141 @@ update public.library_sections set grp = 'Strength, Power & Aesthetics'
 
 -- 11) Cover video for each section card.
 alter table public.library_sections add column if not exists cover_id text;
+
+-- 12) Learn tab: short articles members can read. The coach edits them in the app.
+create table if not exists public.learn_articles (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  blurb text,
+  body text,
+  video_url text,
+  sort int not null default 0,
+  hidden boolean not null default false,
+  created_at timestamptz not null default now()
+);
+alter table public.learn_articles enable row level security;
+drop policy if exists "coach manages learn" on public.learn_articles;
+create policy "coach manages learn" on public.learn_articles for all to authenticated
+  using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'coach'))
+  with check (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'coach'));
+drop policy if exists "members read learn" on public.learn_articles;
+create policy "members read learn" on public.learn_articles for select to authenticated
+  using (public.has_access() and not hidden);
+do $$ begin
+  if not exists (select 1 from public.learn_articles) then
+    insert into public.learn_articles (sort, title, blurb, body) values
+    (1, 'What is fascia, and why it matters', 'The web that connects every muscle, bone and organ in your body.', $b$
+Fascia is the connective tissue that wraps and links everything in your body. Picture the thin white layer on a chicken breast, then imagine that running through you from head to toe, around every muscle, bone, nerve and organ. It's one continuous web.
+
+## Why that changes how you train
+Your muscles don't work alone. When you move, force travels through this web from one area to the next. Your foot talks to your hip. Your hip talks to your opposite shoulder. That's why a stiff ankle can show up as a tight hip, and why training in long, connected chains feels so different from isolating one muscle at a time.
+
+## What healthy fascia feels like
+- Springy and elastic instead of stiff and stuck
+- Smooth, easy range of motion
+- Strength that carries over into real life and sport
+
+## How we train it
+- Move in lots of directions, not just forward and back
+- Bounce, swing and flow to build springiness
+- Load long lines of the body, not just single muscles
+- Stay consistent. Fascia adapts slower than muscle, so think months, not days.
+$b$),
+    (2, 'The fascial lines in your cues', 'A simple map of the lines we talk about in every exercise.', $b$
+The lines come from Thomas Myers' Anatomy Trains, a map of how muscles and fascia connect into long chains. When a cue names a line, it's telling you which chain the move trains.
+
+## Superficial back line
+Runs from the bottom of your foot, up your calves and hamstrings, along your spine to your head. Trained by hinges, RDLs and back extensions.
+
+## Superficial front line
+Runs from the tops of your feet, up your shins, quads and abs to your neck. Trained by quad work and anything that opens the front of the body.
+
+## Lateral line
+Runs down the side of your body, from your ankle to your ear. Trained by side bends, lateral lunges and side planks.
+
+## Spiral line
+Wraps around your trunk like a sling. Trained by twists and rotation.
+
+## Functional lines
+Cross from one shoulder to the opposite hip, front and back. They fire when you punch, throw, crawl and run.
+
+## Deep front line
+Your deep core: from the arch of your foot, up your inner thighs and hip flexors, to your diaphragm. Trained by bracing, breathing, inner-thigh work and front-loaded holds.
+
+## Arm lines
+Four lines running down the front and back of your arms. Trained by pushing, pulling and arm circles.
+$b$),
+    (3, 'The foot-to-glute connection', 'Strong feet lead to strong hips. Here is why.', $b$
+Your feet are the first thing to touch the ground in almost everything you do. If they're weak or stiff, everything above them has to work harder to make up for it.
+
+## How it connects
+The bottom of your foot links up through your calf and hamstring into your glutes (the superficial back line). When your foot grips and stays stable, especially through the big toe, your glutes can fire the way they're supposed to. When your foot collapses, your knees and low back often pick up the slack.
+
+## Why it matters
+- Better balance and landing mechanics
+- A stronger, cleaner hip hinge
+- More power when you jump, sprint and lift
+- Less work dumped onto your knees and low back
+
+## How we train it
+- Foot strength work like toe yoga, short-foot holds and barefoot drills
+- Heel raises that finish with a glute squeeze
+- Single-leg hinges on a slant board, gripping the floor the whole time
+$b$),
+    (4, 'Hydrating your fascia', 'Why movement and water keep your tissue springy.', $b$
+Fascia holds a lot of water. When it's well hydrated it glides and springs back. When it's dehydrated or stuck in one position all day, it can feel stiff and tacky.
+
+## Think of a sponge
+A dry sponge is stiff. Squeeze it and let it soak, and it gets soft and springy again. Movement does something similar for your tissue: loading and unloading it helps fluid move through. Researchers are still learning exactly how this works, but moving often clearly helps you feel less stiff.
+
+## What helps
+- Drink water steadily through the day, not all at once
+- Get electrolytes from real food: salt, fruit, vegetables
+- Break up long sitting with a few minutes of flow
+- Use bouncing, swinging and rotation in your warm-ups
+- Sleep. That's when your body does most of its repair.
+$b$),
+    (5, 'Elasticity: train to be springy', 'Your fascia stores energy like a rubber band.', $b$
+Tendons and fascia can stretch and snap back, storing energy and giving it back to you. It's the same idea as a kangaroo's bounce. It's a big part of why good athletes look effortless.
+
+## Why it matters
+- Jump higher and run faster with less effort
+- Smoother, more efficient movement
+- Tissue that handles load better over time
+
+## How we train it
+- Pogos, bounces and low-level hops
+- Loose swings and arm circles
+- Quick, relaxed rhythms instead of slow, stiff grinding
+- Start small and build gradually. Springy tissue is built over weeks and months.
+$b$),
+    (6, 'Why rotation matters', 'Real life and sport happen in more than one direction.', $b$
+Most gym training happens forward and back. But throwing, swinging, running, fighting and even walking all involve rotation. Your spiral and functional lines are built for it.
+
+## What rotation training does
+- Builds a core that transfers force from your legs to your arms
+- Adds power to punches, throws and swings
+- Keeps your spine and hips moving well
+
+## The two sides of it
+Rotation: creating the twist, like med ball throws and landmine rotations.
+Anti-rotation: resisting the twist, like planks with a reach and Pallof holds.
+You want both.
+$b$),
+    (7, 'How to use the library', 'Build a simple session from the sections.', $b$
+You don't need a perfect program to start. Here's a simple way to put a session together.
+
+## A simple session
+- Warm up: 2 or 3 moves from Warm-ups & Fascia Flow (5 minutes)
+- Feet: 1 move from Feet & Ankles
+- Main work: 3 or 4 moves from the strength or power sections
+- Finish: 1 or 2 moves from Mobility & Elasticity or Low Back & Hips
+
+## Tips
+- Save your favorites so they're one tap away
+- Start with the easier version of a move and build up
+- Quality over quantity. Smooth and controlled beats heavy and sloppy.
+- Listen to your body. Stop any exercise that causes pain, and check with a healthcare provider if you have an injury or condition.
+$b$);
+  end if;
+end $$;

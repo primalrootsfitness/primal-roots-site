@@ -43,6 +43,7 @@
     clients: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c.8-3.5 3.6-5 7-5s6.2 1.5 7 5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .6 3.4 2.2 4 5"/></svg>',
     cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
     lib: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7.5" height="7.5"/><rect x="13.5" y="3" width="7.5" height="7.5"/><rect x="3" y="13.5" width="7.5" height="7.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5"/></svg>',
+    learn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5z"/><path d="M12 6v13.5"/></svg>',
     heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
     check: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>'
   };
@@ -68,7 +69,7 @@
       S.profile = prof || { role: 'client', email: S.session.user.email };
       S.role = S.profile.role;
       S.tab = 'today'; S.sub = null;
-      if (S.role === 'coach') { await loadCoach(); await loadSections(); } else { await loadClient(); await loadAccess(); if (!S.data.client) S.tab = 'library'; }
+      if (S.role === 'coach') { await loadCoach(); await loadSections(); await loadLearn(); } else { await loadClient(); await loadAccess(); if (!S.data.client) S.tab = 'library'; }
       subscribe();
     } catch (e) { fail(e); }
     S.loading = false; draw();
@@ -86,8 +87,9 @@
     if (!S.access) return;
     try { D.library = await q(sb.from('exercise_library').select('*').order('name')); } catch (e) { console.warn(e); }
     try { (await q(sb.from('favorites').select('exercise_id'))).forEach(function (f) { D.favs[f.exercise_id] = 1; }); } catch (e) { console.warn(e); }
-    await loadSections();
+    await loadSections(); await loadLearn();
   }
+  async function loadLearn() { try { S.data.learn = await q(sb.from('learn_articles').select('*').order('sort')); } catch (e) { S.data.learn = null; console.warn(e); } }
   /* Sections come from the library_sections table when it exists; otherwise the built-in list is used. */
   var SEC_HIDDEN = {};
   async function loadSections() {
@@ -698,6 +700,51 @@
       (e.cues ? '<div class="card"><p class="label">Coaching cues</p><p style="white-space:pre-line;margin:0">' + esc(e.cues) + '</p></div>' : '') +
       '<button class="btn ' + (fav ? 'ghost ' : '') + 'block" data-act="fav" data-id="' + esc(e.id) + '">' + (fav ? 'Saved ✓ (tap to remove)' : 'Save to my list') + '</button>';
   }
+  function mdLite(t) {
+    var out = '', list = false;
+    String(t || '').split(/\r?\n/).forEach(function (ln) {
+      var l = ln.trim();
+      if (/^- /.test(l)) { if (!list) { out += '<ul>'; list = true; } out += '<li>' + esc(l.slice(2)) + '</li>'; return; }
+      if (list) { out += '</ul>'; list = false; }
+      if (!l) return;
+      if (/^## /.test(l)) out += '<h3>' + esc(l.slice(3)) + '</h3>'; else out += '<p>' + esc(l) + '</p>';
+    });
+    return out + (list ? '</ul>' : '');
+  }
+  function learnList() {
+    var arts = (S.data.learn || []).filter(function (a) { return !a.hidden; });
+    return '<div class="mhero"><p class="label">Learn</p><h2>Why we train this way</h2><p class="muted">Short reads on fascia, the lines in your cues, and how it all connects.</p></div>' +
+      (arts.length ? '<div class="arts">' + arts.map(function (a, i) {
+        return '<button class="art" data-act="openart" data-id="' + esc(a.id) + '"><span class="artn">' + String(i + 1).padStart(2, '0') + '</span><span class="artt"><b>' + esc(a.title) + '</b>' + (a.blurb ? '<span>' + esc(a.blurb) + '</span>' : '') + '</span><span class="arta" aria-hidden="true">→</span></button>';
+      }).join('') + '</div>' : '<div class="empty"><h3>Coming soon</h3><p class="small">New reads are on the way.</p></div>');
+  }
+  function artView(id) {
+    var a = (S.data.learn || []).find(function (x) { return String(x.id) === String(id); });
+    if (!a) return '<div class="empty">That article is no longer here.</div>';
+    return '<article class="artbody"><p class="label">Learn</p><h2>' + esc(a.title) + '</h2>' + (a.blurb ? '<p class="lede">' + esc(a.blurb) + '</p>' : '') +
+      (a.video_url ? videoEmbed(a.video_url) : '') + mdLite(a.body) + '</article>';
+  }
+  function learnEditor() {
+    var arts = S.data.learn;
+    if (!arts) return '<div class="empty"><p>Run the latest Supabase setup SQL first, then come back to edit your Learn articles.</p></div>';
+    return '<div><p class="label">Member app</p><h2>Learn articles</h2><p class="muted small">These show in the Learn tab. Use ## for a heading and - for a bullet point.</p></div>' +
+      '<button class="btn block" data-act="artnew">+ New article</button>' +
+      '<div class="list">' + arts.map(function (a, i) {
+        return '<div class="li"><span><b>' + esc(a.title) + '</b>' + (a.hidden ? ' <span class="chip">Hidden</span>' : '') + '<br><span class="small muted">' + esc(a.blurb || '') + '</span></span>' +
+          '<span style="display:flex;gap:4px;flex-shrink:0"><button class="chip" data-act="artmove" data-id="' + esc(a.id) + '" data-d="-1"' + (i === 0 ? ' disabled' : '') + ' aria-label="Move up">↑</button><button class="chip" data-act="artmove" data-id="' + esc(a.id) + '" data-d="1"' + (i === arts.length - 1 ? ' disabled' : '') + ' aria-label="Move down">↓</button><button class="chip" data-act="artedit" data-id="' + esc(a.id) + '">Edit</button></span></div>';
+      }).join('') + '</div>';
+  }
+  function artForm() {
+    var a = (S.data.learn || []).find(function (x) { return String(x.id) === String(S.subId); }) || {};
+    return '<div><p class="label">' + (a.id ? 'Edit article' : 'New article') + '</p><h2>' + esc(a.title || 'New article') + '</h2></div><div class="form">' +
+      '<div class="fld"><label for="ar_t">Title</label><input id="ar_t" value="' + esc(a.title || '') + '"></div>' +
+      '<div class="fld"><label for="ar_b">Short description</label><input id="ar_b" value="' + esc(a.blurb || '') + '" placeholder="One line under the title"></div>' +
+      '<div class="fld"><label for="ar_v">Video link (optional)</label><input id="ar_v" value="' + esc(a.video_url || '') + '" placeholder="YouTube link"></div>' +
+      '<div class="fld"><label for="ar_body">Article</label><textarea id="ar_body" rows="16" placeholder="Write here. ## Heading, - bullet point">' + esc(a.body || '') + '</textarea></div>' +
+      '<label class="tick"><input type="checkbox" id="ar_h"' + (a.hidden ? ' checked' : '') + '> <span><b>Hidden</b>: members won\'t see it</span></label>' +
+      '<button class="btn block" data-act="artsave" data-id="' + esc(a.id || '') + '">Save article</button>' +
+      (a.id ? '<button class="btn ghost block" data-act="artdel" data-id="' + esc(a.id) + '">Delete article</button>' : '') + '</div>';
+  }
   function savedView() {
     var D = S.data, list = memberLib().filter(function (e) { return D.favs && D.favs[e.id]; });
     return '<div><p class="label">Your list</p><h2>Saved exercises</h2></div>' +
@@ -771,6 +818,7 @@
       '<button class="btn ghost block" data-act="libimport">Import from spreadsheet</button>' +
       '<button class="btn ghost block" data-go="secedit">Edit sections</button>' +
       '<button class="btn ghost block" data-act="qsall">Re-sort all exercises</button>' +
+      '<button class="btn ghost block" data-go="learnedit">Edit Learn articles</button>' +
       '<button class="btn block" data-act="asmember">View as a Library member</button>');
   }
   function libForm() {
@@ -967,7 +1015,7 @@
   /* In-app messaging is off until the App Store app can send notifications. Set CHAT_ON = true to bring it back. */
   var CHAT_ON = false;
   var CLIENT_TABS = CHAT_ON ? [['today', 'Today', 'today'], ['train', 'Train', 'train'], ['library', 'Library', 'lib'], ['food', 'Food', 'food'], ['chat', 'Chat', 'chat'], ['me', 'Me', 'me']] : [['today', 'Today', 'today'], ['train', 'Train', 'train'], ['library', 'Library', 'lib'], ['food', 'Food', 'food'], ['me', 'Me', 'me']];
-  var MEMBER_TABS = [['library', 'Library', 'lib'], ['saved', 'Saved', 'heart'], ['me', 'Account', 'me']];
+  var MEMBER_TABS = [['library', 'Library', 'lib'], ['learn', 'Learn', 'learn'], ['saved', 'Saved', 'heart'], ['me', 'Account', 'me']];
   var COACH_TABS = CHAT_ON ? [['today', 'Today', 'today'], ['clients', 'Clients', 'clients'], ['library', 'Library', 'train'], ['schedule', 'Schedule', 'cal'], ['inbox', 'Inbox', 'chat']] : [['today', 'Today', 'today'], ['clients', 'Clients', 'clients'], ['library', 'Library', 'train'], ['schedule', 'Schedule', 'cal']];
   function loginScreen() {
     return '<div class="login">' + MARK + '<div><p class="label">Primal Roots</p><h2>Sign in</h2><p class="muted">Enter your email and we\'ll send you a sign-in code. No password needed.</p></div>' +
@@ -980,9 +1028,9 @@
       (IS_NATIVE ? '<p class="muted small">Sign in with the email you used to join. Questions? Text ' + COACH.phone + '.</p></div>' : '<p class="muted small">Not a member yet? <a href="' + MEMBER.joinUrl + '">Join the Primal Roots library</a> or <a href="/book.html">book a free intro session</a>. Questions? Call or text ' + COACH.phone + '.</p></div>');
   }
   function title() {
-    if (S.role !== 'coach' || S.asMember) { if (S.sub === 'ex') return 'Exercise'; if (S.asMember || !S.data.client) return (S.access || S.asMember) ? { library: 'Library', saved: 'Saved', me: 'Account' }[S.tab] || 'Primal Roots' : 'Primal Roots'; if (S.sub === 'workout') return 'Workout'; if (S.sub === 'checkin') return 'Check-in'; if (S.sub === 'addfood') return 'Food log';
+    if (S.role !== 'coach' || S.asMember) { if (S.sub === 'ex') return 'Exercise'; if (S.sub === 'art') return 'Learn'; if (S.asMember || !S.data.client) return (S.access || S.asMember) ? { library: 'Library', learn: 'Learn', saved: 'Saved', me: 'Account' }[S.tab] || 'Primal Roots' : 'Primal Roots'; if (S.sub === 'workout') return 'Workout'; if (S.sub === 'checkin') return 'Check-in'; if (S.sub === 'addfood') return 'Food log';
       return { today: 'Primal Roots', train: 'Train', library: 'Library', food: 'Food', chat: COACH.name, me: 'My plan' }[S.tab]; }
-    if (S.sub === 'client') return 'Client'; if (S.sub === 'addclient') return 'Add client'; if (S.sub === 'libedit') return 'Exercise'; if (S.sub === 'libimport') return 'Import'; if (S.sub === 'secedit') return 'Sections'; if (S.sub === 'qsort') return 'Quick sort'; if (S.sub === 'tpledit') return 'Template'; if (S.sub === 'ptedit') return 'Program'; if (S.sub === 'assign') return 'Assign'; if (S.sub === 'foodedit') return 'Food'; if (S.sub === 'foodimport') return 'Import';
+    if (S.sub === 'client') return 'Client'; if (S.sub === 'addclient') return 'Add client'; if (S.sub === 'libedit') return 'Exercise'; if (S.sub === 'libimport') return 'Import'; if (S.sub === 'secedit') return 'Sections'; if (S.sub === 'qsort') return 'Quick sort'; if (S.sub === 'learnedit' || S.sub === 'artedit') return 'Learn'; if (S.sub === 'tpledit') return 'Template'; if (S.sub === 'ptedit') return 'Program'; if (S.sub === 'assign') return 'Assign'; if (S.sub === 'foodedit') return 'Food'; if (S.sub === 'foodimport') return 'Import';
     if (S.tab === 'inbox' && S.chatWith) { var c = cById(S.chatWith); return c ? c.full_name : 'Chat'; }
     return { today: 'Primal Roots', clients: 'Clients', library: 'Library', schedule: 'Schedule', inbox: 'Inbox' }[S.tab];
   }
@@ -991,11 +1039,11 @@
     if (!S.session) { root.innerHTML = loginScreen() + toastHtml(); return; }
     var isCoach = S.role === 'coach' && !S.asMember, body;
     var member = !isCoach && (S.asMember || !S.data.client);
-    if (member) body = (S.asMember ? '<div class="card" style="background:var(--ink);color:#fff;border-color:var(--ink)"><div class="row"><p class="small" style="margin:0">Member preview: this is what Library members see.</p><button class="chip" data-act="exitmember" style="cursor:pointer;background:#fff">Exit</button></div></div>' : '') + (!S.access && !S.asMember ? paywall() : S.sub === 'ex' ? exDetail(S.subId) : ({ library: memberLibrary, saved: savedView, me: memberMe })[S.tab]());
+    if (member) body = (S.asMember ? '<div class="card" style="background:var(--ink);color:#fff;border-color:var(--ink)"><div class="row"><p class="small" style="margin:0">Member preview: this is what Library members see.</p><button class="chip" data-act="exitmember" style="cursor:pointer;background:#fff">Exit</button></div></div>' : '') + (!S.access && !S.asMember ? paywall() : S.sub === 'ex' ? exDetail(S.subId) : S.sub === 'art' ? artView(S.subId) : ({ library: memberLibrary, learn: learnList, saved: savedView, me: memberMe })[S.tab]());
     else if (!isCoach) body = S.sub === 'ex' ? exDetail(S.subId) : S.sub === 'workout' ? workoutDetail(S.subId) : S.sub === 'checkin' ? checkinScreen() : S.sub === 'addfood' ? addFood() :
       ({ today: clientToday, train: clientTrain, library: memberLibrary, food: clientFood, chat: function () { return chatView(S.data.messages, false, S.data.client.id); }, me: clientMe })[S.tab]();
     else body = S.sub === 'client' ? coachClient() : S.sub === 'addclient' ? '<div><p class="label">New client</p><h2>Add client</h2></div>' + clientForm(null) :
-      S.sub === 'ptedit' ? ptEditor() : S.sub === 'assign' ? assignScreen() : S.sub === 'libedit' ? libForm() : S.sub === 'libimport' ? importScreen() : S.sub === 'secedit' ? sectionEditor() : S.sub === 'qsort' ? quickSort() : S.sub === 'foodedit' ? foodForm() : S.sub === 'foodimport' ? foodImportScreen() : S.sub === 'tpledit' ? templateEditor() :
+      S.sub === 'ptedit' ? ptEditor() : S.sub === 'assign' ? assignScreen() : S.sub === 'libedit' ? libForm() : S.sub === 'libimport' ? importScreen() : S.sub === 'secedit' ? sectionEditor() : S.sub === 'qsort' ? quickSort() : S.sub === 'learnedit' ? learnEditor() : S.sub === 'artedit' ? artForm() : S.sub === 'foodedit' ? foodForm() : S.sub === 'foodimport' ? foodImportScreen() : S.sub === 'tpledit' ? templateEditor() :
       ({ today: coachToday, clients: coachClients, library: coachLibrary, schedule: coachSchedule, inbox: coachInbox })[S.tab]();
     var back = !!S.sub || (isCoach && S.tab === 'inbox' && S.chatWith);
     var tabs = isCoach ? COACH_TABS : member ? MEMBER_TABS : CLIENT_TABS, showTabs = isCoach || S.data.client || (member && (S.access || S.asMember));
@@ -1076,13 +1124,34 @@
       if (d.client) { S.sub = 'client'; S.ctab = 'overview'; D.detail = null; draw(); await loadDetail(d.client); window.scrollTo(0, 0); return draw(); }
       if (d.ct) { S.ctab = d.ct; return draw(); }
       switch (d.act) {
-        case 'back': if (S.sub) S.sub = null; else S.chatWith = null; window.scrollTo(0, 0); return draw();
+        case 'back': if (S.sub === 'artedit') S.sub = 'learnedit'; else if (S.sub) S.sub = null; else S.chatWith = null; window.scrollTo(0, 0); return draw();
         case 'signout': await sb.auth.signOut(); S.session = null; S.linkSent = null; return draw();
         case 'resetlogin': S.linkSent = null; return draw();
         case 'pwmode': S.pwMode = true; return draw();
         /* member library */
         case 'msec': S.mSec = d.v || null; S.mFocus = null; window.scrollTo(0, 0); return draw();
         case 'mfocus': S.mFocus = d.v || null; return draw();
+        case 'openart': S.sub = 'art'; S.subId = d.id; window.scrollTo(0, 0); return draw();
+        case 'artnew': S.sub = 'artedit'; S.subId = null; window.scrollTo(0, 0); return draw();
+        case 'artedit': S.sub = 'artedit'; S.subId = d.id; window.scrollTo(0, 0); return draw();
+        case 'artmove': {
+          var la = D.learn, a0 = la.findIndex(function (x) { return String(x.id) === String(d.id); }), a1 = a0 + (+d.d);
+          if (a0 < 0 || a1 < 0 || a1 >= la.length) return;
+          var at = la[a0]; la[a0] = la[a1]; la[a1] = at; la.forEach(function (x, k) { x.sort = k + 1; });
+          await Promise.all([la[a0], la[a1]].map(function (x) { return q(sb.from('learn_articles').update({ sort: x.sort }).eq('id', x.id)); }));
+          return draw();
+        }
+        case 'artsave': {
+          var ar = { title: val('ar_t').trim(), blurb: val('ar_b').trim() || null, video_url: val('ar_v').trim() || null, body: document.getElementById('ar_body').value, hidden: document.getElementById('ar_h').checked };
+          if (!ar.title) return toast('Give the article a title.');
+          if (d.id) await q(sb.from('learn_articles').update(ar).eq('id', d.id));
+          else { ar.sort = (D.learn || []).reduce(function (m, x) { return Math.max(m, x.sort || 0); }, 0) + 1; await q(sb.from('learn_articles').insert(ar)); }
+          await loadLearn(); S.sub = 'learnedit'; window.scrollTo(0, 0); return toast('Article saved.');
+        }
+        case 'artdel': {
+          if (t.dataset.confirm !== '1') { t.dataset.confirm = '1'; t.textContent = 'Tap again to delete'; return; }
+          await q(sb.from('learn_articles').delete().eq('id', d.id)); await loadLearn(); S.sub = 'learnedit'; return toast('Article deleted.');
+        }
         case 'openex': S.sub = 'ex'; S.subId = d.id; window.scrollTo(0, 0); return draw();
         case 'fav': {
           D.favs = D.favs || {};

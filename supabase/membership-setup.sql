@@ -324,3 +324,33 @@ You don't need a perfect program to start. Here's a simple way to put a session 
 $b$);
   end if;
 end $$;
+
+-- 13) Learn article: how foot strength carries over to speed and vert. Added once.
+insert into public.learn_articles (sort, title, blurb, body)
+select coalesce((select max(sort) from public.learn_articles), 0) + 1,
+  'How your feet make you faster and jump higher',
+  'Speed and vert start at the ground. Here is why the foundation work matters.',
+  $b$
+Every sprint, cut and jump starts with your foot pushing into the ground. The faster and harder you can push, and the better your body passes that force up the chain, the faster you run and the higher you jump.
+
+## The foot is the first link
+Your foot hits the ground first, so it sets the tone for everything above it. Strong, springy feet push force into the ground and give it back quickly. Weak or stiff feet leak energy before it ever reaches your hips.
+
+## The foot-to-glute connection
+Your glutes are your biggest power muscles. When your foot grips and stays stable, especially through the big toe, it links up through the back of your leg into your glute (the superficial back line). That connection lets your glutes fire hard and on time, which means more drive out of every step and every jump.
+
+## Why isos and heel raises carry over
+- Holding positions on the ball of your foot teaches your feet, ankles and calves to stay stiff and strong right where you push off
+- Iso holds build strength in the exact angles you sprint and jump from
+- Heel raises with a glute squeeze train the whole chain, foot to hip, to work as one
+- Strong, stable landings let you load up and spring back faster
+
+## Springy, not stiff
+Your tendons and fascia store energy like a rubber band and give it back on the next push. Pogos, bounces and quick ground contacts train that spring. It's a big part of why great athletes look effortless.
+
+## How to use it
+- Do 1 or 2 moves from Feet & Ankles before your speed or jump work
+- Treat isos as part of your athletic training, not just warm-up filler
+- Build gradually. Feet and tendons adapt over weeks and months, and that patience pays off in every sprint and jump.
+$b$
+where not exists (select 1 from public.learn_articles where title = 'How your feet make you faster and jump higher');

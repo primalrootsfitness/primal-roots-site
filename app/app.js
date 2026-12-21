@@ -813,6 +813,8 @@
       '<div class="form">' +
       '<div class="fld"><label for="qs_name">Name</label><input id="qs_name" value="' + esc(e.name) + '"></div>' +
       secPick('qsSel') +
+      '<div class="two"><div class="fld"><label for="qs_eq">Equipment</label><input id="qs_eq" value="' + esc(e.equipment || '') + '" placeholder="None, Kettlebell…"></div><div class="fld"><label for="qs_focus">Focus</label><input id="qs_focus" value="' + esc(e.focus || '') + '" placeholder="Glutes, Back…"></div></div>' +
+      '<div class="fld"><label>Sets × reps</label><div class="qsecs">' + QS_PRESETS.map(function (p) { return '<button type="button" class="qsec small" data-act="qspre" data-s="' + p[0] + '" data-r="' + esc(p[1]) + '">' + p[0] + ' × ' + esc(p[1]) + '</button>'; }).join('') + '</div></div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div class="fld"><label for="qs_sets">Sets</label><input id="qs_sets" inputmode="numeric" value="' + esc(e.default_sets || 3) + '"></div><div class="fld"><label for="qs_reps">Reps</label><input id="qs_reps" value="' + esc(e.default_reps || '') + '"></div><div class="fld"><label for="qs_load">Load</label><input id="qs_load" value="' + esc(e.default_load || '') + '" placeholder="Bodyweight"></div></div>' +
       '<div class="fld"><label for="qs_cues">Cue</label><textarea id="qs_cues" rows="3" placeholder="One short, loose cue">' + esc(e.cues || '') + '</textarea></div>' +
       '<button class="btn block" data-act="qssave" data-id="' + esc(e.id) + '">Save &amp; next</button>' +
@@ -1101,8 +1103,8 @@
           var qe = (D.library || []).find(function (x) { return String(x.id) === String(d.id); }) || {};
           var qsel = (S.qsSel || []).slice();
           if (!qsel.length) return toastLite('Tap a section first.');
-          var qrow = { name: val('qs_name') || qe.name, category: qsel[0], extra_sections: qsel.slice(1), equipment: val('qs_eq') || null, default_sets: +val('qs_sets') || 3, default_reps: val('qs_reps') || null, default_load: val('qs_load') || null, cues: val('qs_cues') || null, hidden: false };
-          if (val('qs_focus') || qe.focus) qrow.focus = val('qs_focus') || null;
+          var qrow = { name: val('qs_name') || qe.name, category: qsel[0], extra_sections: qsel.slice(1), equipment: document.getElementById('qs_eq') ? (val('qs_eq') || null) : (qe.equipment || null), default_sets: +val('qs_sets') || 3, default_reps: val('qs_reps') || null, default_load: val('qs_load') || null, cues: val('qs_cues') || null, hidden: false };
+          if (document.getElementById('qs_focus') && (val('qs_focus') || qe.focus)) qrow.focus = val('qs_focus') || null;
           t.disabled = true; t.textContent = 'Saving…';
           var qsv = await q(sb.from('exercise_library').update(qrow).eq('id', d.id).select().single());
           D.library = D.library.map(function (x) { return x.id === qsv.id ? qsv : x; });

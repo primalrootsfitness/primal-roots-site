@@ -925,6 +925,8 @@
   var QS_PRESETS = [['3', '10'], ['3', '8 each'], ['3', '12'], ['4', '6'], ['3', '30s'], ['2', '60s'], ['1', '30-60s'], ['3', '20 yd']];
   function qsLoad() { try { return JSON.parse(localStorage.getItem('pr_resort_done') || '{}') || {}; } catch (x) { return {}; } }
   function qsStore() { try { localStorage.setItem('pr_resort_done', JSON.stringify(S.qsDone || {})); } catch (x) {} }
+  function qsHist() { try { return JSON.parse(localStorage.getItem('pr_resort_hist') || '[]') || []; } catch (x) { return []; } }
+  function qsHistAdd(id) { var h = qsHist().filter(function (x) { return x !== id; }); h.push(id); try { localStorage.setItem('pr_resort_hist', JSON.stringify(h.slice(-500))); } catch (x) {} }
   function qsQueue() {
     var lib = S.data.library || [];
     if (S.qsAll) return lib.slice().sort(function (a, b) { return (a.hidden ? 1 : 0) - (b.hidden ? 1 : 0) || String(a.category).localeCompare(String(b.category)) || a.name.localeCompare(b.name); }).filter(function (e) { return !(S.qsDone || {})[e.id] && !(S.qsSkip || {})[e.id]; });
@@ -973,12 +975,17 @@
       '<button class="btn ghost block" data-act="rswipe" style="margin-top:24px;color:var(--rust);border-color:var(--rust)">Clear every exercise out of every row</button>';
   }
   function quickSort() {
-    var q0 = qsQueue(), e = q0[0], total = (S.data.library || []).length, left = q0.length;
+    var q0 = qsQueue(), e = q0[0], total = (S.data.library || []).length, left = q0.length, hist = qsHist();
+    if (S.qsBackId) { var be = (S.data.library || []).find(function (x) { return x.id === S.qsBackId; }); if (be) e = be; else S.qsBackId = null; }
+    var hi = S.qsBackId ? hist.indexOf(S.qsBackId) : hist.length;
+    var nav = '<div class="row" style="gap:8px;margin:0 0 10px">' + (hi > 0 ? '<button class="btn ghost mini" data-act="qsprev">← Previous</button>' : '<span></span>') +
+      (S.qsBackId ? '<span class="small muted">Going back · ' + (hist.length - hi) + ' behind</span><button class="btn ghost mini" data-act="qsnext">Next →</button>' : '') + '</div>';
+    if (!e && hist.length) return nav + '<div class="empty" style="margin-top:20px"><h3>' + (S.qsAll ? 'All ' + total + ' re-sorted' : 'All caught up') + '</h3><p>Tap Previous to go back and fix any you already did.</p>' + (S.qsAll ? '<button class="btn ghost" data-act="qsrestart">Start over from the top</button>' : '') + '</div>';
     if (!e && S.qsAll) return '<div class="empty" style="margin-top:20px"><h3>All ' + total + ' re-sorted</h3><p>Every exercise has been through re-sort.</p><button class="btn ghost" data-act="qsrestart">Start over from the top</button></div>';
     if (!e) return '<div class="empty" style="margin-top:20px"><h3>All caught up</h3><p>Every exercise has been reviewed and published.' + (Object.keys(S.qsSkip || {}).length ? ' You skipped ' + Object.keys(S.qsSkip).length + '; they\'re still drafts.' : '') + '</p><button class="btn ghost" data-act="qsreset">Go through skipped ones</button></div>';
     if (!S.qsSel || S.qsFor !== e.id) { S.qsFor = e.id; S.qsSel = placesOf(e).slice(); S.qsLvl = e.level || guessLevel(e); }
-    return videoEmbed(e.video_url) +
-      '<div class="row"><p class="label">' + (S.qsAll ? left + ' left · ' + (S.data.library || []).filter(function (x) { return (S.qsDone || {})[x.id]; }).length + ' done' + (Object.keys(S.qsSkip || {}).length ? ' · ' + Object.keys(S.qsSkip).length + ' skipped' : '') + ' · <button class="linkbtn" data-act="qsrestart" style="font-size:11px;padding:0">start over</button>' : left + ' left to review · ' + (total - left) + ' done') + '</p><button class="chip" data-act="qsskip" data-id="' + esc(e.id) + '">Skip</button></div>' +
+    return nav + videoEmbed(e.video_url) +
+      '<div class="row"><p class="label">' + (S.qsBackId ? 'Editing one you already did' : S.qsAll ? left + ' left · ' + (S.data.library || []).filter(function (x) { return (S.qsDone || {})[x.id]; }).length + ' done' + (Object.keys(S.qsSkip || {}).length ? ' · ' + Object.keys(S.qsSkip).length + ' skipped' : '') + ' · <button class="linkbtn" data-act="qsrestart" style="font-size:11px;padding:0">start over</button>' : left + ' left to review · ' + (total - left) + ' done') + '</p><button class="chip" data-act="qsskip" data-id="' + esc(e.id) + '">Skip</button></div>' +
       '<div class="form">' +
       '<div class="fld"><label for="qs_name">Name</label><input id="qs_name" value="' + esc(e.name) + '"></div>' +
       goalPick('qsSel') + lvlPick('qsLvl') +
@@ -1283,11 +1290,13 @@
           return;
         }
         case 'recheck': return start();
-        case 'qsall': S.sub = 'qsort'; S.qsAll = true; S.qsDone = qsLoad(); S.qsSkip = {}; S.qsSel = null; S.qsFor = null; window.scrollTo(0, 0); return draw();
+        case 'qsall': S.sub = 'qsort'; S.qsAll = true; S.qsBackId = null; S.qsDone = qsLoad(); S.qsSkip = {}; S.qsSel = null; S.qsFor = null; window.scrollTo(0, 0); return draw();
         case 'qsrestart': S.qsDone = {}; S.qsSkip = {}; qsStore(); S.qsSel = null; S.qsFor = null; window.scrollTo(0, 0); return draw();
-        case 'qsstart': S.sub = 'qsort'; S.qsAll = false; S.qsSel = null; S.qsFor = null; window.scrollTo(0, 0); return draw();
+        case 'qsstart': S.sub = 'qsort'; S.qsAll = false; S.qsBackId = null; S.qsSel = null; S.qsFor = null; window.scrollTo(0, 0); return draw();
         case 'qsreset': S.qsSkip = {}; S.qsCat = null; return draw();
-        case 'qsskip': S.qsSkip = S.qsSkip || {}; S.qsSkip[d.id] = 1; S.qsSel = null; S.qsFor = null; window.scrollTo(0, 0); return draw();
+        case 'qsprev': { var ph = qsHist(), pi0 = S.qsBackId ? ph.indexOf(S.qsBackId) : ph.length; if (pi0 < 1) return; S.qsBackId = ph[pi0 - 1]; S.qsSel = null; S.qsFor = null; window.scrollTo(0, 0); return draw(); }
+        case 'qsnext': { var nh = qsHist(), ni = nh.indexOf(S.qsBackId) + 1; S.qsBackId = ni > 0 && ni < nh.length ? nh[ni] : null; S.qsSel = null; S.qsFor = null; window.scrollTo(0, 0); return draw(); }
+        case 'qsskip': if (S.qsBackId) { var sh = qsHist(), si = sh.indexOf(S.qsBackId) + 1; S.qsBackId = si > 0 && si < sh.length ? sh[si] : null; S.qsSel = null; S.qsFor = null; window.scrollTo(0, 0); return draw(); } S.qsSkip = S.qsSkip || {}; S.qsSkip[d.id] = 1; S.qsSel = null; S.qsFor = null; window.scrollTo(0, 0); return draw();
         case 'rsopen': S.sub = 'rsort'; window.scrollTo(0, 0); return draw();
         case 'rsgoal': S.rsG = d.v; S.rsR = null; window.scrollTo(0, 0); return draw();
         case 'rsrow': S.rsR = d.v; return draw();
@@ -1348,6 +1357,7 @@
           var qsv = await q(sb.from('exercise_library').update(qrow).eq('id', d.id).select().single());
           D.library = D.library.map(function (x) { return x.id === qsv.id ? qsv : x; });
           S.qsDone = S.qsDone || {}; S.qsDone[qsv.id] = 1; if (S.qsAll) qsStore();
+          if (S.qsBackId) { var hh = qsHist(), hn = hh.indexOf(S.qsBackId) + 1; S.qsBackId = hn > 0 && hn < hh.length ? hh[hn] : null; } else qsHistAdd(qsv.id);
           S.qsSel = null; S.qsFor = null; S.qsLvl = null; window.scrollTo(0, 0); draw(); return toastLite('Saved and published.');
         }
         case 'pubdrafts': {

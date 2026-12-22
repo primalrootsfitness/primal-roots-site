@@ -366,3 +366,8 @@ do $$ begin
     alter table public.exercise_library alter column default_sets type text using default_sets::text;
   end if;
 end $$;
+
+-- 16) Landings row merged into Plyos & Jumps.
+update public.exercise_library
+set places = (select coalesce(array_agg(distinct x), '{}') from unnest(array_replace(places, 'Jump Higher::Landings', 'Jump Higher::Plyos & Jumps')) as x)
+where 'Jump Higher::Landings' = any(places);

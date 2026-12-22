@@ -929,7 +929,7 @@
   function qsHistAdd(id) { var h = qsHist().filter(function (x) { return x !== id; }); h.push(id); try { localStorage.setItem('pr_resort_hist', JSON.stringify(h.slice(-500))); } catch (x) {} }
   function qsQueue() {
     var lib = S.data.library || [];
-    if (S.qsAll) return lib.slice().sort(function (a, b) { return (a.hidden ? 1 : 0) - (b.hidden ? 1 : 0) || String(a.category).localeCompare(String(b.category)) || a.name.localeCompare(b.name); }).filter(function (e) { return !(S.qsDone || {})[e.id] && !(S.qsSkip || {})[e.id]; });
+    if (S.qsAll) return lib.slice().sort(function (a, b) { return (a.hidden ? 1 : 0) - (b.hidden ? 1 : 0) || String(a.category).localeCompare(String(b.category)) || a.name.localeCompare(b.name); }).filter(function (e) { return !placesOf(e).length && !(S.qsSkip || {})[e.id]; });
     var un = lib.filter(function (e) { return e.hidden && !placesOf(e).length; }), dr = lib.filter(function (e) { return e.hidden && placesOf(e).length; });
     return un.concat(dr).filter(function (e) { return !(S.qsSkip || {})[e.id]; });
   }
@@ -980,12 +980,12 @@
     var hi = S.qsBackId ? hist.indexOf(S.qsBackId) : hist.length;
     var nav = '<div class="row" style="gap:8px;margin:0 0 10px">' + (hi > 0 ? '<button class="btn ghost mini" data-act="qsprev">← Previous</button>' : '<span></span>') +
       (S.qsBackId ? '<span class="small muted">Going back · ' + (hist.length - hi) + ' behind</span><button class="btn ghost mini" data-act="qsnext">Next →</button>' : '') + '</div>';
-    if (!e && hist.length) return nav + '<div class="empty" style="margin-top:20px"><h3>' + (S.qsAll ? 'All ' + total + ' re-sorted' : 'All caught up') + '</h3><p>Tap Previous to go back and fix any you already did.</p>' + (S.qsAll ? '<button class="btn ghost" data-act="qsrestart">Start over from the top</button>' : '') + '</div>';
-    if (!e && S.qsAll) return '<div class="empty" style="margin-top:20px"><h3>All ' + total + ' re-sorted</h3><p>Every exercise has been through re-sort.</p><button class="btn ghost" data-act="qsrestart">Start over from the top</button></div>';
+    if (!e && hist.length) return nav + '<div class="empty" style="margin-top:20px"><h3>' + (S.qsAll ? 'All ' + total + ' re-sorted' : 'All caught up') + '</h3><p>Tap Previous to go back and fix any you already did.</p>' + (S.qsAll ? '' : '') + '</div>';
+    if (!e && S.qsAll) return '<div class="empty" style="margin-top:20px"><h3>All ' + total + ' re-sorted</h3><p>Every exercise is in at least one row. To fix one, use Previous or tap it in the Library list.</p><button class="btn ghost" data-act="qsrestart">Start over from the top</button></div>';
     if (!e) return '<div class="empty" style="margin-top:20px"><h3>All caught up</h3><p>Every exercise has been reviewed and published.' + (Object.keys(S.qsSkip || {}).length ? ' You skipped ' + Object.keys(S.qsSkip).length + '; they\'re still drafts.' : '') + '</p><button class="btn ghost" data-act="qsreset">Go through skipped ones</button></div>';
     if (!S.qsSel || S.qsFor !== e.id) { S.qsFor = e.id; S.qsSel = placesOf(e).slice(); S.qsLvl = e.level || guessLevel(e); }
     return nav + videoEmbed(e.video_url) +
-      '<div class="row"><p class="label">' + (S.qsBackId ? 'Editing one you already did' : S.qsAll ? left + ' left · ' + (S.data.library || []).filter(function (x) { return (S.qsDone || {})[x.id]; }).length + ' done' + (Object.keys(S.qsSkip || {}).length ? ' · ' + Object.keys(S.qsSkip).length + ' skipped' : '') + ' · <button class="linkbtn" data-act="qsrestart" style="font-size:11px;padding:0">start over</button>' : left + ' left to review · ' + (total - left) + ' done') + '</p><button class="chip" data-act="qsskip" data-id="' + esc(e.id) + '">Skip</button></div>' +
+      '<div class="row"><p class="label">' + (S.qsBackId ? 'Editing one you already did' : S.qsAll ? left + ' left · ' + (S.data.library || []).filter(function (x) { return placesOf(x).length; }).length + ' done' + (Object.keys(S.qsSkip || {}).length ? ' · ' + Object.keys(S.qsSkip).length + ' skipped' : '') : left + ' left to review · ' + (total - left) + ' done') + '</p><button class="chip" data-act="qsskip" data-id="' + esc(e.id) + '">Skip</button></div>' +
       '<div class="form">' +
       '<div class="fld"><label for="qs_name">Name</label><input id="qs_name" value="' + esc(e.name) + '"></div>' +
       goalPick('qsSel') + lvlPick('qsLvl') +

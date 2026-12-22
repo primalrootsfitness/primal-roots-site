@@ -703,7 +703,7 @@
     var inG = lib.filter(function (e) { return inGoal(e, goal.name); });
     if (S.mRow) {
       var fr = families(inG.filter(function (e) { return inRow(e, goal.name, S.mRow); }));
-      return '<div><button class="chip" data-act="mrowall" data-v="" style="cursor:pointer">← ' + esc(goal.name) + '</button><h2 style="margin-top:10px">' + esc(S.mRow) + '</h2><p class="muted small">Easiest first. Tap a card with variations to see them all.</p></div>' +
+      return '<div><button class="chip" data-act="mrowall" data-v="" style="cursor:pointer">← ' + esc(goal.name) + '</button><h2 style="margin-top:10px">' + esc(S.mRow) + '</h2><p class="muted small">Easiest first.</p></div>' +
         '<div class="list">' + fr.map(famRow).join('') + '</div>';
     }
     var rows = goal.rows.map(function (r) { return [r, families(inG.filter(function (e) { return inRow(e, goal.name, r); }))]; }).filter(function (x) { return x[1].length; });
@@ -840,7 +840,7 @@
   function families(list) {
     var map = {}, out = [];
     list.slice().sort(byLevel).forEach(function (e) {
-      var k = e.family ? 'f:' + e.family.toLowerCase() : 'x:' + e.id;
+      var k = 'x:' + e.id;
       if (!map[k]) { map[k] = { key: k, name: e.family || e.name, items: [] }; out.push(map[k]); }
       map[k].items.push(e);
     });
@@ -912,7 +912,7 @@
     var e = (S.data.library || []).find(function (x) { return x.id === S.libEditId; }) || {};
     return (e.video_url ? videoEmbed(e.video_url) : '') + '<div><p class="label">' + (e.id ? 'Edit exercise' : 'New exercise') + (e.id && CATS.indexOf(e.category) < 0 ? ' · <span style="color:var(--rust)">Unsorted: pick a section</span>' : '') + '</p><h2>' + esc(e.name || 'New exercise') + '</h2></div><div class="form">' +
       '<div class="fld"><label for="lb_name">Name *</label><input id="lb_name" value="' + esc(e.name || '') + '"></div>' +
-      (function () { if (S.lfFor !== (e.id || 'new')) { S.lfFor = e.id || 'new'; S.lfSel = e.id ? (placesOf(e).length ? placesOf(e).slice() : guessPlaces(e)) : []; S.lfLvl = e.level || (e.id ? guessLevel(e) : 'Foundation'); } return goalPick('lfSel') + lvlPick('lfLvl') + famField('lb_fam', e.family || ''); })() +
+      (function () { if (S.lfFor !== (e.id || 'new')) { S.lfFor = e.id || 'new'; S.lfSel = e.id ? (placesOf(e).length ? placesOf(e).slice() : guessPlaces(e)) : []; S.lfLvl = e.level || (e.id ? guessLevel(e) : 'Foundation'); } return goalPick('lfSel') + lvlPick('lfLvl'); })() +
       '<div class="fld"><label for="lb_eq">Equipment</label><input id="lb_eq" value="' + esc(e.equipment || '') + '" placeholder="Kettlebell"></div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div class="fld"><label for="lb_sets">Sets</label><input id="lb_sets" placeholder="3 or 1-3" value="' + esc(e.default_sets || 3) + '"></div><div class="fld"><label for="lb_reps">Reps</label><input id="lb_reps" value="' + esc(e.default_reps || '') + '" placeholder="10"></div><div class="fld"><label for="lb_load">Load</label><input id="lb_load" value="' + esc(e.default_load || '') + '" placeholder="16 kg"></div></div>' +
       '<div class="fld"><label for="lb_cues">Coaching cues</label><textarea id="lb_cues" rows="3">' + esc(e.cues || '') + '</textarea></div>' +
@@ -963,7 +963,7 @@
       '<div class="row"><p class="label">' + (S.qsAll ? left + ' left · ' + (S.data.library || []).filter(function (x) { return (S.qsDone || {})[x.id]; }).length + ' done' + (Object.keys(S.qsSkip || {}).length ? ' · ' + Object.keys(S.qsSkip).length + ' skipped' : '') + ' · <button class="linkbtn" data-act="qsrestart" style="font-size:11px;padding:0">start over</button>' : left + ' left to review · ' + (total - left) + ' done') + '</p><button class="chip" data-act="qsskip" data-id="' + esc(e.id) + '">Skip</button></div>' +
       '<div class="form">' +
       '<div class="fld"><label for="qs_name">Name</label><input id="qs_name" value="' + esc(e.name) + '"></div>' +
-      goalPick('qsSel') + lvlPick('qsLvl') + famField('qs_fam', e.family || guessFamily(e.name)) +
+      goalPick('qsSel') + lvlPick('qsLvl') +
       '<div class="fld"><label for="qs_eq">Equipment</label><input id="qs_eq" value="' + esc(e.equipment || '') + '" placeholder="None, Kettlebell…"></div>' +
       '<div class="fld"><label>Sets × reps</label><div class="qsecs">' + QS_PRESETS.map(function (p) { return '<button type="button" class="qsec small" data-act="qspre" data-s="' + p[0] + '" data-r="' + esc(p[1]) + '">' + p[0] + ' × ' + esc(p[1]) + '</button>'; }).join('') + '</div></div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div class="fld"><label for="qs_sets">Sets</label><input id="qs_sets" placeholder="3 or 1-3" value="' + esc(e.default_sets || 3) + '"></div><div class="fld"><label for="qs_reps">Reps</label><input id="qs_reps" value="' + esc(e.default_reps || '') + '"></div><div class="fld"><label for="qs_load">Load</label><input id="qs_load" value="' + esc(e.default_load || '') + '" placeholder="Bodyweight"></div></div>' +
@@ -1278,7 +1278,7 @@
           for (var ai = 0; ai < todo.length; ai += 10) {
             t.textContent = 'Filling ' + Math.min(ai + 10, todo.length) + ' of ' + todo.length + '…';
             var chunk = todo.slice(ai, ai + 10);
-            var got = await Promise.all(chunk.map(function (e) { var f = guessFamily(e.name); return q(sb.from('exercise_library').update({ places: guessPlaces(e), level: e.level || guessLevel(e), family: e.family || (f && counts[f] > 1 ? f : null) }).eq('id', e.id).select().single()); }));
+            var got = await Promise.all(chunk.map(function (e) { var f = guessFamily(e.name); return q(sb.from('exercise_library').update({ places: guessPlaces(e), level: e.level || guessLevel(e), family: null }).eq('id', e.id).select().single()); }));
             got.forEach(function (g) { D.library = D.library.map(function (x) { return x.id === g.id ? g : x; }); });
           }
           return toast('Done. Now run Re-sort all exercises to check the guesses.');
@@ -1302,7 +1302,7 @@
           var qe = (D.library || []).find(function (x) { return String(x.id) === String(d.id); }) || {};
           var qsel = (S.qsSel || []).slice();
           if (!qsel.length) return toastLite('Tap at least one goal row.');
-          var qrow = { name: val('qs_name') || qe.name, places: qsel, level: S.qsLvl || 'Build', family: val('qs_fam') || null, category: qsel[0].split('::')[0], equipment: document.getElementById('qs_eq') ? (val('qs_eq') || null) : (qe.equipment || null), default_sets: val('qs_sets') || '3', default_reps: val('qs_reps') || null, default_load: val('qs_load') || null, cues: val('qs_cues') || null, hidden: false };
+          var qrow = { name: val('qs_name') || qe.name, places: qsel, level: S.qsLvl || 'Build', family: null, category: qsel[0].split('::')[0], equipment: document.getElementById('qs_eq') ? (val('qs_eq') || null) : (qe.equipment || null), default_sets: val('qs_sets') || '3', default_reps: val('qs_reps') || null, default_load: val('qs_load') || null, cues: val('qs_cues') || null, hidden: false };
           if (document.getElementById('qs_focus') && (val('qs_focus') || qe.focus)) qrow.focus = val('qs_focus') || null;
           t.disabled = true; t.textContent = 'Saving…';
           var qsv = await q(sb.from('exercise_library').update(qrow).eq('id', d.id).select().single());
@@ -1557,7 +1557,7 @@
         case 'libimport': S.sub = 'libimport'; window.scrollTo(0, 0); return draw();
         case 'savelib': {
           if (!(S.lfSel || []).length) return toast('Tap at least one goal row.');
-          var lrow = { name: val('lb_name'), places: S.lfSel.slice(), level: S.lfLvl || 'Build', family: val('lb_fam') || null, category: S.lfSel[0].split('::')[0], equipment: val('lb_eq') || null, default_sets: val('lb_sets') || '3', default_reps: val('lb_reps') || null, default_load: val('lb_load') || null, cues: val('lb_cues') || null, video_url: val('lb_vid') || null };
+          var lrow = { name: val('lb_name'), places: S.lfSel.slice(), level: S.lfLvl || 'Build', family: null, category: S.lfSel[0].split('::')[0], equipment: val('lb_eq') || null, default_sets: val('lb_sets') || '3', default_reps: val('lb_reps') || null, default_load: val('lb_load') || null, cues: val('lb_cues') || null, video_url: val('lb_vid') || null };
           var hEl = document.getElementById('lb_hidden'), fEl = document.getElementById('lb_feat'), prevE = (D.library || []).find(function (x) { return x.id === d.id; }) || {};
           if (hEl && (hEl.checked || prevE.hidden)) lrow.hidden = hEl.checked;
           if (fEl && (fEl.checked || prevE.featured)) lrow.featured = fEl.checked;

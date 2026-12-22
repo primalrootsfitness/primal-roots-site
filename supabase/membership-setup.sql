@@ -354,3 +354,8 @@ Your tendons and fascia store energy like a rubber band and give it back on the 
 - Build gradually. Feet and tendons adapt over weeks and months, and that patience pays off in every sprint and jump.
 $b$
 where not exists (select 1 from public.learn_articles where title = 'How your feet make you faster and jump higher');
+
+-- 14) Goals layout: each exercise lists the goal rows it belongs to ("Move Better::Hips & Low Back"), a level and a family.
+alter table public.exercise_library add column if not exists places text[] not null default '{}';
+alter table public.exercise_library add column if not exists level text;
+alter table public.exercise_library add column if not exists family text;

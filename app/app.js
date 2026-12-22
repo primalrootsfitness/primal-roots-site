@@ -627,7 +627,7 @@
     return '<button class="li tap mrow" data-act="openex" data-id="' + esc(e.id) + '">' +
       '<span class="mthumb">' + (th ? '<img src="' + esc(th) + '" alt="" loading="lazy">' : '') + '</span>' +
       '<span class="mrtxt"><b>' + esc(e.name) + '</b><br><span class="small muted">' +
-      [e.equipment, (e.default_sets ? e.default_sets + ' × ' + (e.default_reps || '') : '')].filter(Boolean).map(esc).join(' · ') + '</span></span>' +
+      [e.level, e.equipment, (e.default_sets ? e.default_sets + ' × ' + (e.default_reps || '') : '')].filter(Boolean).map(esc).join(' · ') + '</span></span>' +
       (S.data.favs && S.data.favs[e.id] ? '<span class="mfav" aria-label="Saved">♥</span>' : '') + '</button>';
   }
   function ytId(u) { var m = String(u || '').match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/); return m ? m[1] : ''; }
@@ -660,40 +660,71 @@
     }, { threshold: 0.2 });
     els.forEach(function (el) { covObs.observe(el); });
   }
+  function goalCover(g, lib) {
+    var pick = lib.find(function (e) { return inRow(e, g, 'Start here') && ytId(e.video_url); }) || lib.find(function (e) { return inGoal(e, g) && ytId(e.video_url); });
+    return pick ? ytId(pick.video_url) : '';
+  }
+  function gCard(g, lib, tag) {
+    var yt = goalCover(g.name, lib), n = lib.filter(function (e) { return inGoal(e, g.name); }).length;
+    return '<' + (tag || 'button') + ' class="vsec' + (tag ? ' banner' : '') + '"' + (tag ? '' : ' data-act="mgoal" data-v="' + esc(g.name) + '"') + '><div class="vbg"' + (yt ? ' data-yt="' + yt + '"' : '') + '></div><div class="vshade"></div>' +
+      '<div class="vtxt"><span class="vcount">' + n + ' exercise' + (n === 1 ? '' : 's') + '</span><b>' + esc(g.name) + '</b><span class="vblurb">' + esc(g.blurb) + '</span></div></' + (tag || 'button') + '>';
+  }
+  function famCard(f) {
+    var e = f.items[0], th = ytThumb(e.video_url), many = f.items.length > 1;
+    var lv = many ? LEVELS.filter(function (l) { return f.items.some(function (x) { return (x.level || 'Build') === l; }); }) : [e.level || 'Build'];
+    return '<button class="fcard" data-act="' + (many ? 'mfam' : 'openex') + '" data-id="' + esc(many ? f.key : e.id) + '">' +
+      '<span class="fthumb">' + (th ? '<img src="' + esc(th) + '" alt="" loading="lazy">' : '') + (many ? '<i>' + f.items.length + ' variations</i>' : '') + '</span>' +
+      '<b>' + esc(f.name) + '</b><span class="flvl">' + esc(lv.length > 1 ? lv[0] + ' to ' + lv[lv.length - 1] : lv[0]) + '</span></button>';
+  }
+  function famRow(f) {
+    var e = f.items[0], th = ytThumb(e.video_url), many = f.items.length > 1;
+    return '<button class="li tap mrow" data-act="' + (many ? 'mfam' : 'openex') + '" data-id="' + esc(many ? f.key : e.id) + '">' +
+      '<span class="mthumb">' + (th ? '<img src="' + esc(th) + '" alt="" loading="lazy">' : '') + '</span>' +
+      '<span class="mrtxt"><b>' + esc(f.name) + '</b><br><span class="small muted">' + (many ? f.items.length + ' variations · ' : '') + esc(e.level || 'Build') + (e.equipment ? ' · ' + esc(e.equipment) : '') + '</span></span></button>';
+  }
+  function upgradeCard() {
+    if (IS_NATIVE || S.data.client) return '';
+    return '<div class="upcard"><p class="label">Coming soon</p><h3>Want a plan built for you?</h3><p class="small">Take a quick quiz and Primal Roots Structured picks your program and tells you exactly what to do each day. $29/mo.</p></div>';
+  }
   function memberLibrary() {
-    var lib = memberLib(), sec = S.mSec, qy = (S.mQ || '').trim().toLowerCase();
+    var lib = memberLib(), qy = (S.mQ || '').trim().toLowerCase();
     var search = '<input id="mq" class="libsearch" type="search" placeholder="Search ' + lib.length + ' exercises" value="' + esc(S.mQ || '') + '" aria-label="Search exercises">';
     if (qy) {
-      var hits = lib.filter(function (e) { return (e.name + ' ' + (e.category || '') + ' ' + (e.focus || '') + ' ' + (e.equipment || '') + ' ' + (e.cues || '')).toLowerCase().indexOf(qy) > -1; });
+      var hits = lib.filter(function (e) { return (e.name + ' ' + (e.family || '') + ' ' + (e.equipment || '') + ' ' + (e.cues || '') + ' ' + placesOf(e).join(' ')).toLowerCase().indexOf(qy) > -1; }).sort(byLevel);
       return '<div><p class="label">Search</p><h2>' + hits.length + ' result' + (hits.length === 1 ? '' : 's') + '</h2></div>' + search +
         '<div class="list">' + (hits.length ? hits.map(libRow).join('') : '<p class="muted small" style="padding:12px 0">Nothing matches that yet.</p>') + '</div>';
     }
-    if (!sec) {
-      var secs = CATS.map(function (c) { return [c, lib.filter(function (e) { return inSec(e, c); }).length]; }).filter(function (x) { return x[1]; });
-      return '<div class="mhero"><p class="label">Primal Roots</p><h2>Train the whole system</h2><p class="muted">Holistic, fascia-based training for every level.</p></div>' + search +
-        (secs.length ? (function () {
-          var card = function (x) { return vCard(x[0], x[1], lib); };
-          var names = GROUPS.map(function (g) { return g[0]; }), out = '';
-          GROUPS.concat([['More', '']]).forEach(function (g) {
-            var gs = secs.filter(function (x) { var sg = SEC_GROUP[x[0]] || ''; return g[0] === 'More' ? names.indexOf(sg) < 0 : sg === g[0]; });
-            if (!gs.length) return;
-            out += '<div class="grp"><p class="label">' + esc(g[0]) + '</p>' + (g[1] ? '<p class="muted small">' + esc(g[1]) + '</p>' : '') + '<div class="vlist">' + gs.map(card).join('') + '</div></div>';
-          });
-          return out;
-        })()
-          : '<div class="empty"><h3>Library coming soon</h3><p class="small">' + COACH.name + ' is loading the exercises now. Check back shortly.</p></div>');
+    var goal = GOALS.find(function (g) { return g.name === S.mGoal; });
+    if (!goal) {
+      var gs = GOALS.filter(function (g) { return lib.some(function (e) { return inGoal(e, g.name); }); });
+      return '<div class="mhero"><p class="label">Primal Roots</p><h2>What are you training for?</h2><p class="muted">Holistic, fascia-based training for every level. Pick a goal.</p></div>' + search +
+        (gs.length ? '<div class="vlist">' + gs.map(function (g) { return gCard(g, lib); }).join('') + '</div>' : '<div class="empty"><h3>Library coming soon</h3><p class="small">' + COACH.name + ' is loading the exercises now. Check back shortly.</p></div>');
     }
-    var inSecList = lib.filter(function (e) { return inSec(e, sec); });
-    var list = inSecList;
-    return '<div><button class="chip" data-act="msec" data-v="" style="cursor:pointer">← All sections</button></div>' + vCard(sec, inSecList.length, lib, 'div').replace('class="vsec"', 'class="vsec banner"') + search +
-      '<div class="list">' + list.map(libRow).join('') + '</div>';
+    var inG = lib.filter(function (e) { return inGoal(e, goal.name); });
+    if (S.mRow) {
+      var fr = families(inG.filter(function (e) { return inRow(e, goal.name, S.mRow); }));
+      return '<div><button class="chip" data-act="mrowall" data-v="" style="cursor:pointer">← ' + esc(goal.name) + '</button><h2 style="margin-top:10px">' + esc(S.mRow) + '</h2><p class="muted small">Easiest first. Tap a card with variations to see them all.</p></div>' +
+        '<div class="list">' + fr.map(famRow).join('') + '</div>';
+    }
+    var rows = goal.rows.map(function (r) { return [r, families(inG.filter(function (e) { return inRow(e, goal.name, r); }))]; }).filter(function (x) { return x[1].length; });
+    return '<div><button class="chip" data-act="mgoal" data-v="" style="cursor:pointer">← All goals</button></div>' + gCard(goal, lib, 'div') +
+      rows.map(function (x) {
+        return '<div class="hrow"><div class="hhead"><h3>' + (x[0] === 'Start here' ? '★ ' : '') + esc(x[0]) + '</h3>' + (x[1].length > 4 ? '<button class="linkbtn" data-act="mrowall" data-v="' + esc(x[0]) + '">See all ' + x[1].length + '</button>' : '') + '</div>' +
+          '<div class="hscroll">' + x[1].slice(0, 12).map(famCard).join('') + '</div></div>';
+      }).join('') + (rows.length ? '' : '<div class="empty"><p class="small">Exercises for this goal are on the way.</p></div>') + upgradeCard();
+  }
+  function famView(key) {
+    var lib = memberLib(), items = lib.filter(function (e) { return (e.family ? 'f:' + e.family.toLowerCase() : 'x:' + e.id) === key; }).sort(byLevel);
+    if (!items.length) return '<div class="empty">Nothing here yet.</div>';
+    return '<div><p class="label">' + items.length + ' variations · easiest first</p><h2>' + esc(items[0].family || items[0].name) + '</h2></div>' +
+      LEVELS.map(function (l) { var it = items.filter(function (e) { return (e.level || 'Build') === l; }); return it.length ? '<p class="label" style="margin:10px 0 0">' + l + '</p><div class="list">' + it.map(libRow).join('') + '</div>' : ''; }).join('');
   }
   function exDetail(id) {
     var e = (S.data.library || []).find(function (x) { return String(x.id) === String(id); });
     if (!e) return '<div class="empty">That exercise is no longer in the library.</div>';
     var fav = S.data.favs && S.data.favs[e.id];
     return videoEmbed(e.video_url) +
-      '<div><p class="label">' + esc(e.category || '') + '</p><h2>' + esc(e.name) + '</h2>' + (e.equipment ? '<p class="muted small">' + esc(e.equipment) + '</p>' : '') + '</div>' +
+      '<div><p class="label">' + esc([e.level, e.family].filter(Boolean).join(' · ') || 'Exercise') + '</p><h2>' + esc(e.name) + '</h2>' + (e.equipment ? '<p class="muted small">' + esc(e.equipment) + '</p>' : '') + '</div>' +
       '<div class="stats"><div class="stat"><b>' + esc(e.default_sets || '—') + '</b><span>Sets</span></div><div class="stat"><b>' + esc(e.default_reps || '—') + '</b><span>Reps</span></div><div class="stat"><b>' + esc(e.default_load || '—') + '</b><span>Load</span></div></div>' +
       (e.cues ? '<div class="card"><p class="label">Coaching cues</p><p style="white-space:pre-line;margin:0">' + esc(e.cues) + '</p></div>' : '') +
       '<button class="btn ' + (fav ? 'ghost ' : '') + 'block" data-act="fav" data-id="' + esc(e.id) + '">' + (fav ? 'Saved ✓ (tap to remove)' : 'Save to my list') + '</button>';
@@ -790,9 +821,64 @@
   var OLD_FOCUS = { legs: 'Legs', chest: 'Chest', back: 'Back', shoulders: 'Shoulders', arms: 'Arms', carries: 'Carries', 'static holds': 'Static holds', rotation: 'Rotation', plyos: 'Plyos' };
   var GROUPS = [['Strength, Power & Aesthetics', 'Functional and rotational strength, power, speed and vertical, plus muscle and aesthetics.'], ['Mobility & Fascia', 'Fascial flow, mobility, low back and hips, feet and elasticity.']];
   var SEC_GROUP = {};
+  /* Goals layout: exercises list the goal rows they belong to as "Goal::Row". */
+  var GOALS = [
+    { name: 'Move Better', blurb: 'Gentle, foundational bodyweight work for your feet, hips, low back and flow.', rows: ['Start here', 'Feet & Foot-to-Glute', 'Hips & Low Back', 'Flow, Spine & Shoulders'] },
+    { name: 'Build Muscle', blurb: 'Loaded strength for size and shape.', rows: ['Start here', 'Push', 'Pull', 'Legs & Glutes'] },
+    { name: 'Rotational Power', blurb: 'Explosive rotation and a core that transfers force.', rows: ['Start here', 'Throws & Slams', 'Landmine', 'Mace', 'Rotations', 'Core'] },
+    { name: 'Jump Higher', blurb: 'Springy feet, strong hips and explosive jumps.', rows: ['Start here', 'Foundation', 'Plyos & Jumps', 'Landings', 'Power Builders'] },
+    { name: 'Get Faster', blurb: 'Sprint mechanics, quick feet and a bigger engine.', rows: ['Start here', 'Foundation', 'Sprint Drills', 'Footwork & Agility', 'Conditioning'] }
+  ];
+  var GOAL_NAMES = GOALS.map(function (g) { return g.name; });
+  var LEVELS = ['Foundation', 'Build', 'Advanced'];
+  function placesOf(e) { return e.places || []; }
+  function inGoal(e, g) { return placesOf(e).some(function (p) { return p.indexOf(g + '::') === 0; }); }
+  function inRow(e, g, r) { return placesOf(e).indexOf(g + '::' + r) > -1; }
+  function lvlIdx(e) { var i = LEVELS.indexOf(e.level); return i < 0 ? 1 : i; }
+  function byLevel(a, b) { return lvlIdx(a) - lvlIdx(b) || a.name.localeCompare(b.name); }
+  /* Group exercises into families: one card per family, variations inside. */
+  function families(list) {
+    var map = {}, out = [];
+    list.slice().sort(byLevel).forEach(function (e) {
+      var k = e.family ? 'f:' + e.family.toLowerCase() : 'x:' + e.id;
+      if (!map[k]) { map[k] = { key: k, name: e.family || e.name, items: [] }; out.push(map[k]); }
+      map[k].items.push(e);
+    });
+    out.forEach(function (f) { if (f.items.length === 1) f.name = f.items[0].name; });
+    return out.sort(function (a, b) { return lvlIdx(a.items[0]) - lvlIdx(b.items[0]) || a.name.localeCompare(b.name); });
+  }
+  /* One-time guess of goals, level and family from the old sections, names and equipment. Wade reviews it in Quick sort. */
+  var FAMILY_RULES = [[/back extension/i, 'Back extensions'], [/samurai|seiza/i, 'Samurai & seiza sitting'], [/push.?up/i, 'Push-ups'], [/(lunge.*(hold|iso))|(iso.*lunge)/i, 'Lunge holds'], [/landmine.*press|press.*landmine/i, 'Landmine presses'], [/landmine/i, 'Landmine rotations'], [/hip thrust|glute bridge|glute drive/i, 'Hip thrusts & bridges'], [/stability ball/i, 'Stability ball core'], [/slam/i, 'Med ball slams'], [/\brows?\b/i, 'Rows'], [/arm (circle|swing)|arm swings|loose arm/i, 'Arm swings & circles'], [/\broll/i, 'Rolls'], [/split squat/i, 'Split squats'], [/step.?up/i, 'Step-ups'], [/sldl|single.?leg (rdl|deadlift)/i, 'Single-leg RDLs'], [/deep squat/i, 'Deep squat holds'], [/squat/i, 'Squats'], [/lunge/i, 'Lunges'], [/kb swing|kettlebell swing/i, 'KB swings'], [/heel raise|calf raise/i, 'Heel raises'], [/marble/i, 'Marble work'], [/towel/i, 'Towel curls'], [/bear|crawl/i, 'Crawls'], [/twist/i, 'Twists'], [/press/i, 'Presses'], [/punch/i, 'Punches']];
+  function guessFamily(n) { for (var i = 0; i < FAMILY_RULES.length; i++) if (FAMILY_RULES[i][0].test(n)) return FAMILY_RULES[i][1]; return null; }
+  function guessLevel(e) {
+    var n = e.name + ' ' + (e.equipment || '');
+    if (/plyo|explosive|advanced|weighted|crossover|depth|single.?leg back extension|clap/i.test(n)) return 'Advanced';
+    if (/hold|iso\b|sitting|seiza|samurai|circle|arm swing|walk|curl|marble|rock|flow|stretch|towel|heel raise|head roll|trunk twist|loose/i.test(n)) return 'Foundation';
+    return 'Build';
+  }
+  function guessPlaces(e) {
+    var n = e.name, P = {}, add = function (x) { P[x] = 1; };
+    var loaded = /kettlebell|\bkb\b|landmine|barbell|dumbbell|plate|mace|cable|med ball|weighted|club/i.test(n + ' ' + (e.equipment || ''));
+    [e.category].concat(e.extra_sections || []).forEach(function (c) {
+      if (c === 'Feet & Ankles') { add('Move Better::Feet & Foot-to-Glute'); if (/lunge|ball of foot|slant|heel raise|iso|hold/i.test(n)) { add('Jump Higher::Foundation'); add('Get Faster::Foundation'); } }
+      else if (c === 'Low Back & Hips' || c === 'Mobility & Elasticity') add(/arm|shoulder|neck|head|spine|trunk|forearm|thoracic/i.test(n) ? 'Move Better::Flow, Spine & Shoulders' : 'Move Better::Hips & Low Back');
+      else if (c === 'Warm-ups & Fascia Flow') add(/foot|feet|toe|marble|samurai|seiza/i.test(n) ? 'Move Better::Feet & Foot-to-Glute' : 'Move Better::Flow, Spine & Shoulders');
+      else if (c === 'Upper Body') add(/row|pull|curl|chin/i.test(n) ? 'Build Muscle::Pull' : 'Build Muscle::Push');
+      else if (c === 'Lower Body') { add('Build Muscle::Legs & Glutes'); if (/ball of foot|iso|hold|slant/i.test(n)) add('Jump Higher::Foundation'); }
+      else if (c === 'Core & Rotation') add(/landmine/i.test(n) ? 'Rotational Power::Landmine' : /mace|club/i.test(n) ? 'Rotational Power::Mace' : /slam|throw|toss|pass/i.test(n) ? 'Rotational Power::Throws & Slams' : /twist|rotat|swing|pendulum|windmill|golf/i.test(n) ? 'Rotational Power::Rotations' : 'Rotational Power::Core');
+      else if (c === 'Power') add(/slam|throw|toss|pass|punch/i.test(n) ? 'Rotational Power::Throws & Slams' : /landmine/i.test(n) ? 'Rotational Power::Landmine' : /mace|club/i.test(n) ? 'Rotational Power::Mace' : 'Jump Higher::Power Builders');
+      else if (c === 'Vertical Jump') add(/land|stick/i.test(n) ? 'Jump Higher::Landings' : /iso|hold|heel|ball of foot/i.test(n) ? 'Jump Higher::Foundation' : 'Jump Higher::Plyos & Jumps');
+      else if (c === 'Speed & Agility') add(/sprint|skip|knee|drive/i.test(n) ? 'Get Faster::Sprint Drills' : 'Get Faster::Footwork & Agility');
+      else if (c === 'Hand-Eye Coordination') add('Get Faster::Footwork & Agility');
+      else if (c === 'Conditioning') add('Get Faster::Conditioning');
+    });
+    var out = Object.keys(P);
+    if (loaded && out.some(function (x) { return x.indexOf('Move Better::') !== 0; })) out = out.filter(function (x) { return x.indexOf('Move Better::') !== 0; });
+    return out;
+  }
   function inSec(e, c) { return e.category === c || (e.extra_sections || []).indexOf(c) > -1; }
   function findCat(x) { x = String(x || '').trim().toLowerCase(); return CATS.find(function (k) { return k.toLowerCase() === x; }) || CAT_ALIAS[x] || null; }
-  function libMatches(e, f, qy) { return (!f || (f === '__unsorted' ? CATS.indexOf(e.category) < 0 : f === '__drafts' ? e.hidden : f === '__resorted' ? !!qsLoad()[e.id] : f === '__pub' ? !e.hidden : inSec(e, f))) && (!qy || (e.name + ' ' + (e.equipment || '') + ' ' + (e.cues || '')).toLowerCase().indexOf(qy) > -1); }
+  function libMatches(e, f, qy) { return (!f || (f === '__unsorted' ? !placesOf(e).length : f === '__drafts' ? e.hidden : f === '__resorted' ? !!qsLoad()[e.id] : f === '__pub' ? !e.hidden : GOAL_NAMES.indexOf(f) > -1 ? inGoal(e, f) : inSec(e, f))) && (!qy || (e.name + ' ' + (e.equipment || '') + ' ' + (e.cues || '')).toLowerCase().indexOf(qy) > -1); }
   function coachLibrary() {
     var D = S.data, lib = D.library || [], f = S.libCat || '', qy = (S.libQ || '').toLowerCase();
     var list = lib.filter(function (e) { return libMatches(e, f, qy); });
@@ -803,8 +889,8 @@
       (lv === 'tpl' ? templatesList() : lv === 'meals' ? mealGuideEditor() : lv === 'habits' ? habitsEditor() : lv === 'foods' ? coachFoods() :
       '<input id="libq" class="libsearch" type="search" placeholder="Search exercises" value="' + esc(S.libQ || '') + '" aria-label="Search exercises">' +
       (function () {
-        var nU = lib.filter(function (e) { return CATS.indexOf(e.category) < 0; }).length, nD = lib.filter(function (e) { return e.hidden; }).length;
-        var ready = lib.filter(function (e) { return e.hidden && CATS.indexOf(e.category) > -1; }).length;
+        var nU = lib.filter(function (e) { return !placesOf(e).length; }).length, nD = lib.filter(function (e) { return e.hidden; }).length;
+        var ready = lib.filter(function (e) { return e.hidden && placesOf(e).length; }).length;
         return (nD ? '<div class="card"><p class="label">Review queue</p><p class="small" style="margin:4px 0 10px">' + nD + ' draft' + (nD === 1 ? '' : 's') + ' hidden from members' + (nU ? ', ' + nU + ' still unsorted' : '') + '. Tap one, watch the video, pick its section and save.</p>' +
           '<button class="btn block" data-act="qsstart">Quick sort (' + nD + ' to review)</button>' +
           (ready ? '<button class="btn ghost block" data-act="pubdrafts" style="margin-top:8px">Publish ' + ready + ' sorted draft' + (ready === 1 ? '' : 's') + ' without reviewing</button>' : '') + '</div>' : '') +
@@ -814,10 +900,10 @@
         var done = qsLoad(), nR = lib.filter(function (e) { return done[e.id]; }).length, nP = lib.filter(function (e) { return !e.hidden; }).length;
         return (nP || nR) ? '<div class="cats">' + (nP ? '<button class="chip' + (f === '__pub' ? ' on' : '') + '" data-act="libcat" data-v="__pub">Published ' + nP + '</button>' : '') + (nR ? '<button class="chip' + (f === '__resorted' ? ' on' : '') + '" data-act="libcat" data-v="__resorted">Re-sorted today ' + nR + '</button>' : '') + '</div>' : '';
       })() +
-      '<div class="cats"><button class="chip' + (!f ? ' on' : '') + '" data-act="libcat" data-v="">All</button>' + CATS.map(function (c) { var n = lib.filter(function (e) { return inSec(e, c); }).length; return n ? '<button class="chip' + (f === c ? ' on' : '') + '" data-act="libcat" data-v="' + esc(c) + '">' + esc(c) + ' ' + n + '</button>' : ''; }).join('') + '</div>' +
-      '<div class="list">' + (list.length ? list.map(function (e) { return '<button class="li tap" data-act="editlib" data-id="' + e.id + '"><span><b>' + esc(e.name) + '</b>' + (e.hidden ? ' <span class="chip">Draft</span>' : '') +  (SEC_HIDDEN[e.category] ? ' <span class="chip">Hidden section</span>' : '') + '<br><span class="small muted">' + esc(e.category) + (e.equipment ? ' · ' + esc(e.equipment) : '') + ' · ' + (e.default_sets || '') + ' × ' + esc(e.default_reps || '') + '</span></span>' + (e.video_url ? '<span class="chip ok">Video</span>' : '<span class="chip">No video</span>') + '</button>'; }).join('') : '<p class="muted small" style="padding:12px 0">' + (lib.length ? 'No exercises match.' : 'Your library is empty. Run the library setup code in Supabase, or add exercises with + New.') + '</p>') + '</div>' +
+      '<div class="cats"><button class="chip' + (!f ? ' on' : '') + '" data-act="libcat" data-v="">All</button>' + GOAL_NAMES.map(function (c) { var n = lib.filter(function (e) { return inGoal(e, c); }).length; return n ? '<button class="chip' + (f === c ? ' on' : '') + '" data-act="libcat" data-v="' + esc(c) + '">' + esc(c) + ' ' + n + '</button>' : ''; }).join('') + '</div>' +
+      '<div class="list">' + (list.length ? list.map(function (e) { return '<button class="li tap" data-act="editlib" data-id="' + e.id + '"><span><b>' + esc(e.name) + '</b>' + (e.hidden ? ' <span class="chip">Draft</span>' : '') +  (placesOf(e).length ? '' : ' <span class="chip" style="color:var(--rust);border-color:var(--rust)">No goal</span>') + '<br><span class="small muted">' + esc(e.category) + (e.equipment ? ' · ' + esc(e.equipment) : '') + ' · ' + (e.default_sets || '') + ' × ' + esc(e.default_reps || '') + '</span></span>' + (e.video_url ? '<span class="chip ok">Video</span>' : '<span class="chip">No video</span>') + '</button>'; }).join('') : '<p class="muted small" style="padding:12px 0">' + (lib.length ? 'No exercises match.' : 'Your library is empty. Run the library setup code in Supabase, or add exercises with + New.') + '</p>') + '</div>' +
       '<button class="btn ghost block" data-act="libimport">Import from spreadsheet</button>' +
-      '<button class="btn ghost block" data-go="secedit">Edit sections</button>' +
+      ((D.library || []).some(function (e) { return !placesOf(e).length; }) ? '<button class="btn block" data-act="autogoals">Auto-fill goals, levels &amp; families</button><p class="small muted" style="margin:-4px 0 6px">Fills in a first guess for every exercise that has no goal yet, from its old sections and name. Then review them in Re-sort.</p>' : '') +
       '<button class="btn ghost block" data-act="qsall">Re-sort all exercises</button>' +
       '<button class="btn ghost block" data-go="learnedit">Edit Learn articles</button>' +
       '<button class="btn block" data-act="asmember">View as a Library member</button>');
@@ -826,7 +912,7 @@
     var e = (S.data.library || []).find(function (x) { return x.id === S.libEditId; }) || {};
     return (e.video_url ? videoEmbed(e.video_url) : '') + '<div><p class="label">' + (e.id ? 'Edit exercise' : 'New exercise') + (e.id && CATS.indexOf(e.category) < 0 ? ' · <span style="color:var(--rust)">Unsorted: pick a section</span>' : '') + '</p><h2>' + esc(e.name || 'New exercise') + '</h2></div><div class="form">' +
       '<div class="fld"><label for="lb_name">Name *</label><input id="lb_name" value="' + esc(e.name || '') + '"></div>' +
-      (function () { if (S.lfFor !== (e.id || 'new')) { S.lfFor = e.id || 'new'; S.lfSel = e.id ? initSel(e) : (CATS.indexOf(S.libCat) > -1 ? [S.libCat] : []); } return secPick('lfSel'); })() +
+      (function () { if (S.lfFor !== (e.id || 'new')) { S.lfFor = e.id || 'new'; S.lfSel = e.id ? (placesOf(e).length ? placesOf(e).slice() : guessPlaces(e)) : []; S.lfLvl = e.level || (e.id ? guessLevel(e) : 'Foundation'); } return goalPick('lfSel') + lvlPick('lfLvl') + famField('lb_fam', e.family || ''); })() +
       '<div class="fld"><label for="lb_eq">Equipment</label><input id="lb_eq" value="' + esc(e.equipment || '') + '" placeholder="Kettlebell"></div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div class="fld"><label for="lb_sets">Sets</label><input id="lb_sets" inputmode="numeric" value="' + esc(e.default_sets || 3) + '"></div><div class="fld"><label for="lb_reps">Reps</label><input id="lb_reps" value="' + esc(e.default_reps || '') + '" placeholder="10"></div><div class="fld"><label for="lb_load">Load</label><input id="lb_load" value="' + esc(e.default_load || '') + '" placeholder="16 kg"></div></div>' +
       '<div class="fld"><label for="lb_cues">Coaching cues</label><textarea id="lb_cues" rows="3">' + esc(e.cues || '') + '</textarea></div>' +
@@ -842,7 +928,7 @@
   function qsQueue() {
     var lib = S.data.library || [];
     if (S.qsAll) return lib.slice().sort(function (a, b) { return (b.hidden ? 1 : 0) - (a.hidden ? 1 : 0) || String(a.category).localeCompare(String(b.category)) || a.name.localeCompare(b.name); }).filter(function (e) { return !(S.qsDone || {})[e.id] && !(S.qsSkip || {})[e.id]; });
-    var un = lib.filter(function (e) { return e.hidden && CATS.indexOf(e.category) < 0; }), dr = lib.filter(function (e) { return e.hidden && CATS.indexOf(e.category) > -1; });
+    var un = lib.filter(function (e) { return e.hidden && !placesOf(e).length; }), dr = lib.filter(function (e) { return e.hidden && placesOf(e).length; });
     return un.concat(dr).filter(function (e) { return !(S.qsSkip || {})[e.id]; });
   }
   function secPick(key) {
@@ -853,17 +939,31 @@
         return '<p class="qsgl">' + esc(g[0]) + '</p><div class="qsecs">' + cs.map(btn).join('') + '</div>';
       }).join('') + (function () { var rest = CATS.filter(function (c) { return GROUPS.every(function (g) { return SEC_GROUP[c] !== g[0]; }); }); return rest.length ? '<div class="qsecs" style="margin-top:8px">' + rest.map(btn).join('') + '</div>' : ''; })() + '</div>';
   }
+  function goalPick(key) {
+    var sel = S[key] || [];
+    return '<div class="fld"><label>Goals <span class="muted small" style="font-weight:400">(tap every row it truly belongs in. ★ Start here = a top pick)</span></label>' + GOALS.map(function (g) {
+      return '<p class="qsgl">' + esc(g.name) + '</p><div class="qsecs">' + g.rows.map(function (r) { var v = g.name + '::' + r, on = sel.indexOf(v) > -1; return '<button type="button" class="qsec' + (on ? ' on' : '') + '" data-act="gpick" data-k="' + key + '" data-v="' + esc(v) + '">' + (r === 'Start here' ? '★ ' : '') + esc(r) + '</button>'; }).join('') + '</div>';
+    }).join('') + '</div>';
+  }
+  function lvlPick(key) {
+    var cur = S[key];
+    return '<div class="fld"><label>Level</label><div class="qsecs">' + LEVELS.map(function (l) { return '<button type="button" class="qsec' + (cur === l ? ' on' : '') + '" data-act="lpick" data-k="' + key + '" data-v="' + l + '">' + l + '</button>'; }).join('') + '</div></div>';
+  }
+  function famField(id, val0) {
+    var fams = []; (S.data.library || []).forEach(function (e) { if (e.family && fams.indexOf(e.family) < 0) fams.push(e.family); }); fams.sort();
+    return '<div class="fld"><label for="' + id + '">Family <span class="muted small" style="font-weight:400">(groups variations into one card; leave blank if it stands alone)</span></label><input id="' + id + '" list="famlist" value="' + esc(val0 || '') + '" placeholder="e.g. Lunge holds"><datalist id="famlist">' + fams.map(function (f) { return '<option value="' + esc(f) + '">'; }).join('') + '</datalist></div>';
+  }
   function initSel(e) { return (CATS.indexOf(e.category) > -1 ? [e.category] : []).concat((e.extra_sections || []).filter(function (z) { return CATS.indexOf(z) > -1 && z !== e.category; })); }
   function quickSort() {
     var q0 = qsQueue(), e = q0[0], total = (S.data.library || []).length, left = q0.length;
     if (!e && S.qsAll) return '<div class="empty" style="margin-top:20px"><h3>All ' + total + ' re-sorted</h3><p>Every exercise has been through re-sort.</p><button class="btn ghost" data-act="qsrestart">Start over from the top</button></div>';
     if (!e) return '<div class="empty" style="margin-top:20px"><h3>All caught up</h3><p>Every exercise has been reviewed and published.' + (Object.keys(S.qsSkip || {}).length ? ' You skipped ' + Object.keys(S.qsSkip).length + '; they\'re still drafts.' : '') + '</p><button class="btn ghost" data-act="qsreset">Go through skipped ones</button></div>';
-    if (!S.qsSel || S.qsFor !== e.id) { S.qsFor = e.id; S.qsSel = initSel(e); }
+    if (!S.qsSel || S.qsFor !== e.id) { S.qsFor = e.id; S.qsSel = placesOf(e).length ? placesOf(e).slice() : guessPlaces(e); S.qsLvl = e.level || guessLevel(e); }
     return videoEmbed(e.video_url) +
       '<div class="row"><p class="label">' + (S.qsAll ? left + ' left · ' + (total - left) + ' re-sorted · <button class="linkbtn" data-act="qsrestart" style="font-size:11px;padding:0">start over</button>' : left + ' left to review · ' + (total - left) + ' done') + '</p><button class="chip" data-act="qsskip" data-id="' + esc(e.id) + '">Skip</button></div>' +
       '<div class="form">' +
       '<div class="fld"><label for="qs_name">Name</label><input id="qs_name" value="' + esc(e.name) + '"></div>' +
-      secPick('qsSel') +
+      goalPick('qsSel') + lvlPick('qsLvl') + famField('qs_fam', e.family || guessFamily(e.name)) +
       '<div class="fld"><label for="qs_eq">Equipment</label><input id="qs_eq" value="' + esc(e.equipment || '') + '" placeholder="None, Kettlebell…"></div>' +
       '<div class="fld"><label>Sets × reps</label><div class="qsecs">' + QS_PRESETS.map(function (p) { return '<button type="button" class="qsec small" data-act="qspre" data-s="' + p[0] + '" data-r="' + esc(p[1]) + '">' + p[0] + ' × ' + esc(p[1]) + '</button>'; }).join('') + '</div></div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div class="fld"><label for="qs_sets">Sets</label><input id="qs_sets" inputmode="numeric" value="' + esc(e.default_sets || 3) + '"></div><div class="fld"><label for="qs_reps">Reps</label><input id="qs_reps" value="' + esc(e.default_reps || '') + '"></div><div class="fld"><label for="qs_load">Load</label><input id="qs_load" value="' + esc(e.default_load || '') + '" placeholder="Bodyweight"></div></div>' +
@@ -975,7 +1075,7 @@
       var list = lib.filter(function (e) { return libMatches(e, cat, qy); }), n = Object.keys(sel).length;
       ov.innerHTML = '<div class="pk"><div class="row"><h3>' + (onDone ? 'Pick 3–6 exercises' : 'Add from library') + '</h3><button class="x" data-pk="close" aria-label="Close">×</button></div>' +
         '<input type="search" data-pk="q" placeholder="Search" value="' + esc(qy) + '" aria-label="Search">' +
-        '<div class="cats"><button class="chip' + (!cat ? ' on' : '') + '" data-pk="cat" data-v="">All</button>' + CATS.map(function (c) { return lib.some(function (e) { return inSec(e, c); }) ? '<button class="chip' + (cat === c ? ' on' : '') + '" data-pk="cat" data-v="' + esc(c) + '">' + esc(c) + '</button>' : ''; }).join('') + '</div>' +
+        '<div class="cats"><button class="chip' + (!cat ? ' on' : '') + '" data-pk="cat" data-v="">All</button>' + GOAL_NAMES.map(function (c) { return lib.some(function (e) { return inGoal(e, c); }) ? '<button class="chip' + (cat === c ? ' on' : '') + '" data-pk="cat" data-v="' + esc(c) + '">' + esc(c) + '</button>' : ''; }).join('') + '</div>' +
         '<div class="pklist">' + (list.length ? list.map(function (e) { return '<label class="pkrow"><input type="checkbox" data-pk="sel" value="' + e.id + '"' + (sel[e.id] ? ' checked' : '') + '><span><b>' + esc(e.name) + '</b><br><span class="small muted">' + esc(e.category) + ' · ' + (e.default_sets || '') + ' × ' + esc(e.default_reps || '') + (e.default_load ? ' · ' + esc(e.default_load) : '') + (e.video_url ? ' · video' : '') + '</span></span></label>'; }).join('') : '<p class="muted small">No exercises match. Add them in the Library tab.</p>') + '</div>' +
         '<button class="btn block" data-pk="add"' + (n ? '' : ' disabled') + '>' + (onDone ? 'Create workout' + (n ? ' (' + n + ')' : '') : 'Add ' + (n || '') + ' exercise' + (n === 1 ? '' : 's')) + '</button></div>';
     }
@@ -1028,7 +1128,7 @@
       (IS_NATIVE ? '<p class="muted small">Sign in with the email you used to join. Questions? Text ' + COACH.phone + '.</p></div>' : '<p class="muted small">Not a member yet? <a href="' + MEMBER.joinUrl + '">Join the Primal Roots library</a> or <a href="/book.html">book a free intro session</a>. Questions? Call or text ' + COACH.phone + '.</p></div>');
   }
   function title() {
-    if (S.role !== 'coach' || S.asMember) { if (S.sub === 'ex') return 'Exercise'; if (S.sub === 'art') return 'Learn'; if (S.asMember || !S.data.client) return (S.access || S.asMember) ? { library: 'Library', learn: 'Learn', saved: 'Saved', me: 'Account' }[S.tab] || 'Primal Roots' : 'Primal Roots'; if (S.sub === 'workout') return 'Workout'; if (S.sub === 'checkin') return 'Check-in'; if (S.sub === 'addfood') return 'Food log';
+    if (S.role !== 'coach' || S.asMember) { if (S.sub === 'ex') return 'Exercise'; if (S.sub === 'art') return 'Learn'; if (S.sub === 'fam') return 'Exercise'; if (S.asMember || !S.data.client) return (S.access || S.asMember) ? { library: 'Library', learn: 'Learn', saved: 'Saved', me: 'Account' }[S.tab] || 'Primal Roots' : 'Primal Roots'; if (S.sub === 'workout') return 'Workout'; if (S.sub === 'checkin') return 'Check-in'; if (S.sub === 'addfood') return 'Food log';
       return { today: 'Primal Roots', train: 'Train', library: 'Library', food: 'Food', chat: COACH.name, me: 'My plan' }[S.tab]; }
     if (S.sub === 'client') return 'Client'; if (S.sub === 'addclient') return 'Add client'; if (S.sub === 'libedit') return 'Exercise'; if (S.sub === 'libimport') return 'Import'; if (S.sub === 'secedit') return 'Sections'; if (S.sub === 'qsort') return 'Quick sort'; if (S.sub === 'learnedit' || S.sub === 'artedit') return 'Learn'; if (S.sub === 'tpledit') return 'Template'; if (S.sub === 'ptedit') return 'Program'; if (S.sub === 'assign') return 'Assign'; if (S.sub === 'foodedit') return 'Food'; if (S.sub === 'foodimport') return 'Import';
     if (S.tab === 'inbox' && S.chatWith) { var c = cById(S.chatWith); return c ? c.full_name : 'Chat'; }
@@ -1039,8 +1139,8 @@
     if (!S.session) { root.innerHTML = loginScreen() + toastHtml(); return; }
     var isCoach = S.role === 'coach' && !S.asMember, body;
     var member = !isCoach && (S.asMember || !S.data.client);
-    if (member) body = (S.asMember ? '<div class="card" style="background:var(--ink);color:#fff;border-color:var(--ink)"><div class="row"><p class="small" style="margin:0">Member preview: this is what Library members see.</p><button class="chip" data-act="exitmember" style="cursor:pointer;background:#fff">Exit</button></div></div>' : '') + (!S.access && !S.asMember ? paywall() : S.sub === 'ex' ? exDetail(S.subId) : S.sub === 'art' ? artView(S.subId) : ({ library: memberLibrary, learn: learnList, saved: savedView, me: memberMe })[S.tab]());
-    else if (!isCoach) body = S.sub === 'ex' ? exDetail(S.subId) : S.sub === 'workout' ? workoutDetail(S.subId) : S.sub === 'checkin' ? checkinScreen() : S.sub === 'addfood' ? addFood() :
+    if (member) body = (S.asMember ? '<div class="card" style="background:var(--ink);color:#fff;border-color:var(--ink)"><div class="row"><p class="small" style="margin:0">Member preview: this is what Library members see.</p><button class="chip" data-act="exitmember" style="cursor:pointer;background:#fff">Exit</button></div></div>' : '') + (!S.access && !S.asMember ? paywall() : S.sub === 'ex' ? exDetail(S.subId) : S.sub === 'fam' ? famView(S.subId) : S.sub === 'art' ? artView(S.subId) : ({ library: memberLibrary, learn: learnList, saved: savedView, me: memberMe })[S.tab]());
+    else if (!isCoach) body = S.sub === 'ex' ? exDetail(S.subId) : S.sub === 'fam' ? famView(S.subId) : S.sub === 'workout' ? workoutDetail(S.subId) : S.sub === 'checkin' ? checkinScreen() : S.sub === 'addfood' ? addFood() :
       ({ today: clientToday, train: clientTrain, library: memberLibrary, food: clientFood, chat: function () { return chatView(S.data.messages, false, S.data.client.id); }, me: clientMe })[S.tab]();
     else body = S.sub === 'client' ? coachClient() : S.sub === 'addclient' ? '<div><p class="label">New client</p><h2>Add client</h2></div>' + clientForm(null) :
       S.sub === 'ptedit' ? ptEditor() : S.sub === 'assign' ? assignScreen() : S.sub === 'libedit' ? libForm() : S.sub === 'libimport' ? importScreen() : S.sub === 'secedit' ? sectionEditor() : S.sub === 'qsort' ? quickSort() : S.sub === 'learnedit' ? learnEditor() : S.sub === 'artedit' ? artForm() : S.sub === 'foodedit' ? foodForm() : S.sub === 'foodimport' ? foodImportScreen() : S.sub === 'tpledit' ? templateEditor() :
@@ -1124,12 +1224,15 @@
       if (d.client) { S.sub = 'client'; S.ctab = 'overview'; D.detail = null; draw(); await loadDetail(d.client); window.scrollTo(0, 0); return draw(); }
       if (d.ct) { S.ctab = d.ct; return draw(); }
       switch (d.act) {
-        case 'back': if (S.sub === 'artedit') S.sub = 'learnedit'; else if (S.sub) S.sub = null; else S.chatWith = null; window.scrollTo(0, 0); return draw();
+        case 'back': if (S.sub === 'artedit') S.sub = 'learnedit'; else if (S.sub === 'ex' && S.famBack) { S.sub = 'fam'; S.subId = S.famBack; S.famBack = null; } else if (S.sub) S.sub = null; else S.chatWith = null; window.scrollTo(0, 0); return draw();
         case 'signout': await sb.auth.signOut(); S.session = null; S.linkSent = null; return draw();
         case 'resetlogin': S.linkSent = null; return draw();
         case 'pwmode': S.pwMode = true; return draw();
         /* member library */
         case 'msec': S.mSec = d.v || null; S.mFocus = null; window.scrollTo(0, 0); return draw();
+        case 'mgoal': S.mGoal = d.v || null; S.mRow = null; window.scrollTo(0, 0); return draw();
+        case 'mrowall': S.mRow = d.v || null; window.scrollTo(0, 0); return draw();
+        case 'mfam': S.sub = 'fam'; S.subId = d.id; window.scrollTo(0, 0); return draw();
         case 'mfocus': S.mFocus = d.v || null; return draw();
         case 'openart': S.sub = 'art'; S.subId = d.id; window.scrollTo(0, 0); return draw();
         case 'artnew': S.sub = 'artedit'; S.subId = null; window.scrollTo(0, 0); return draw();
@@ -1152,7 +1255,7 @@
           if (t.dataset.confirm !== '1') { t.dataset.confirm = '1'; t.textContent = 'Tap again to delete'; return; }
           await q(sb.from('learn_articles').delete().eq('id', d.id)); await loadLearn(); S.sub = 'learnedit'; return toast('Article deleted.');
         }
-        case 'openex': S.sub = 'ex'; S.subId = d.id; window.scrollTo(0, 0); return draw();
+        case 'openex': S.famBack = S.sub === 'fam' ? S.subId : null; S.sub = 'ex'; S.subId = d.id; window.scrollTo(0, 0); return draw();
         case 'fav': {
           D.favs = D.favs || {};
           if (D.favs[d.id]) { delete D.favs[d.id]; draw(); await q(sb.from('favorites').delete().eq('user_id', S.session.user.id).eq('exercise_id', d.id)); }
@@ -1165,6 +1268,28 @@
         case 'qsstart': S.sub = 'qsort'; S.qsAll = false; S.qsSel = null; S.qsFor = null; window.scrollTo(0, 0); return draw();
         case 'qsreset': S.qsSkip = {}; S.qsCat = null; return draw();
         case 'qsskip': S.qsSkip = S.qsSkip || {}; S.qsSkip[d.id] = 1; S.qsSel = null; S.qsFor = null; window.scrollTo(0, 0); return draw();
+        case 'autogoals': {
+          var todo = (D.library || []).filter(function (e) { return !placesOf(e).length; });
+          if (!todo.length) return toast('Every exercise already has a goal.');
+          t.disabled = true;
+          var counts = {}; todo.forEach(function (e) { var f = guessFamily(e.name); if (f) counts[f] = (counts[f] || 0) + 1; });
+          (D.library || []).forEach(function (e) { if (e.family) counts[e.family] = (counts[e.family] || 0) + 2; });
+          for (var ai = 0; ai < todo.length; ai += 10) {
+            t.textContent = 'Filling ' + Math.min(ai + 10, todo.length) + ' of ' + todo.length + '…';
+            var chunk = todo.slice(ai, ai + 10);
+            var got = await Promise.all(chunk.map(function (e) { var f = guessFamily(e.name); return q(sb.from('exercise_library').update({ places: guessPlaces(e), level: e.level || guessLevel(e), family: e.family || (f && counts[f] > 1 ? f : null) }).eq('id', e.id).select().single()); }));
+            got.forEach(function (g) { D.library = D.library.map(function (x) { return x.id === g.id ? g : x; }); });
+          }
+          return toast('Done. Now run Re-sort all exercises to check the guesses.');
+        }
+        case 'gpick': {
+          var gk = d.k; S[gk] = S[gk] || []; var gi = S[gk].indexOf(d.v);
+          if (gi > -1) S[gk].splice(gi, 1); else S[gk].push(d.v);
+          t.classList.toggle('on', gi < 0); return;
+        }
+        case 'lpick': {
+          S[d.k] = d.v; document.querySelectorAll('.qsec[data-act="lpick"][data-k="' + d.k + '"]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === d.v); }); return;
+        }
         case 'secpick': {
           var sk = d.k; S[sk] = S[sk] || []; var qi = S[sk].indexOf(d.v);
           if (qi > -1) S[sk].splice(qi, 1); else S[sk].push(d.v);
@@ -1175,17 +1300,17 @@
         case 'qssave': {
           var qe = (D.library || []).find(function (x) { return String(x.id) === String(d.id); }) || {};
           var qsel = (S.qsSel || []).slice();
-          if (!qsel.length) return toastLite('Tap a section first.');
-          var qrow = { name: val('qs_name') || qe.name, category: qsel[0], extra_sections: qsel.slice(1), equipment: document.getElementById('qs_eq') ? (val('qs_eq') || null) : (qe.equipment || null), default_sets: +val('qs_sets') || 3, default_reps: val('qs_reps') || null, default_load: val('qs_load') || null, cues: val('qs_cues') || null, hidden: false };
+          if (!qsel.length) return toastLite('Tap at least one goal row.');
+          var qrow = { name: val('qs_name') || qe.name, places: qsel, level: S.qsLvl || 'Build', family: val('qs_fam') || null, category: qsel[0].split('::')[0], equipment: document.getElementById('qs_eq') ? (val('qs_eq') || null) : (qe.equipment || null), default_sets: +val('qs_sets') || 3, default_reps: val('qs_reps') || null, default_load: val('qs_load') || null, cues: val('qs_cues') || null, hidden: false };
           if (document.getElementById('qs_focus') && (val('qs_focus') || qe.focus)) qrow.focus = val('qs_focus') || null;
           t.disabled = true; t.textContent = 'Saving…';
           var qsv = await q(sb.from('exercise_library').update(qrow).eq('id', d.id).select().single());
           D.library = D.library.map(function (x) { return x.id === qsv.id ? qsv : x; });
           S.qsDone = S.qsDone || {}; S.qsDone[qsv.id] = 1; if (S.qsAll) qsStore();
-          S.qsSel = null; S.qsFor = null; window.scrollTo(0, 0); draw(); return toastLite('Saved and published.');
+          S.qsSel = null; S.qsFor = null; S.qsLvl = null; window.scrollTo(0, 0); draw(); return toastLite('Saved and published.');
         }
         case 'pubdrafts': {
-          var ids = (D.library || []).filter(function (e) { return e.hidden && CATS.indexOf(e.category) > -1; }).map(function (e) { return e.id; });
+          var ids = (D.library || []).filter(function (e) { return e.hidden && placesOf(e).length; }).map(function (e) { return e.id; });
           if (!ids.length) return;
           t.disabled = true; t.textContent = 'Publishing…';
           await q(sb.from('exercise_library').update({ hidden: false }).in('id', ids));
@@ -1430,12 +1555,12 @@
         case 'editlib': S.sub = 'libedit'; S.libEditId = d.id; S.lfFor = null; window.scrollTo(0, 0); return draw();
         case 'libimport': S.sub = 'libimport'; window.scrollTo(0, 0); return draw();
         case 'savelib': {
-          if (!(S.lfSel || []).length) return toast('Tap at least one section.');
-          var lrow = { name: val('lb_name'), category: S.lfSel[0], equipment: val('lb_eq') || null, default_sets: +val('lb_sets') || 3, default_reps: val('lb_reps') || null, default_load: val('lb_load') || null, cues: val('lb_cues') || null, video_url: val('lb_vid') || null };
+          if (!(S.lfSel || []).length) return toast('Tap at least one goal row.');
+          var lrow = { name: val('lb_name'), places: S.lfSel.slice(), level: S.lfLvl || 'Build', family: val('lb_fam') || null, category: S.lfSel[0].split('::')[0], equipment: val('lb_eq') || null, default_sets: +val('lb_sets') || 3, default_reps: val('lb_reps') || null, default_load: val('lb_load') || null, cues: val('lb_cues') || null, video_url: val('lb_vid') || null };
           var hEl = document.getElementById('lb_hidden'), fEl = document.getElementById('lb_feat'), prevE = (D.library || []).find(function (x) { return x.id === d.id; }) || {};
           if (hEl && (hEl.checked || prevE.hidden)) lrow.hidden = hEl.checked;
           if (fEl && (fEl.checked || prevE.featured)) lrow.featured = fEl.checked;
-          lrow.extra_sections = S.lfSel.slice(1);
+
           if (!lrow.name) return toast('Give the exercise a name.');
           var lsaved = d.id ? await q(sb.from('exercise_library').update(lrow).eq('id', d.id).select().single()) : await q(sb.from('exercise_library').insert(lrow).select().single());
           D.library = (D.library || []).filter(function (x) { return x.id !== lsaved.id; }).concat([lsaved]).sort(function (a, b) { return a.category.localeCompare(b.category) || a.name.localeCompare(b.name); });

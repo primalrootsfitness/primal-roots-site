@@ -251,3 +251,20 @@ body.mtheme .art{background:#14120E}
 .artbody p{margin:0;font-size:16px;line-height:1.65}
 .artbody ul{margin:0;padding-left:20px;display:grid;gap:6px;font-size:16px;line-height:1.55}
 .artbody li::marker{color:var(--rust)}
+/* Goals layout */
+.hrow{display:grid;gap:8px;margin-top:4px}
+.hhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.hhead h3{font:400 24px/1 var(--display);letter-spacing:.03em;margin:0}
+.hhead .linkbtn{font-size:12px;white-space:nowrap}
+.hscroll{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;margin:0 -16px;padding-left:16px;padding-right:16px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.hscroll::-webkit-scrollbar{display:none}
+.fcard{flex:0 0 42%;max-width:180px;scroll-snap-align:start;display:grid;gap:5px;text-align:left;background:none;border:0;padding:0;color:inherit;cursor:pointer}
+.fthumb{position:relative;display:block;aspect-ratio:4/5;border-radius:12px;overflow:hidden;background:var(--rule)}
+.fthumb img{width:100%;height:100%;object-fit:cover;transform:scale(1.8);display:block}
+.fthumb i{position:absolute;left:8px;bottom:8px;font:500 9.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;font-style:normal;color:#fff;background:rgba(0,0,0,.6);padding:5px 6px;border-radius:5px}
+.fcard b{font-size:14px;line-height:1.25;font-weight:600}
+.flvl{font:500 10px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--rust)}
+.upcard{border:1px solid var(--rust);border-radius:14px;padding:16px;display:grid;gap:6px;margin-top:8px}
+.upcard h3{font:400 26px/1 var(--display);letter-spacing:.03em;margin:0}
+.upcard p{margin:0}
+.upcard .label{color:var(--rust)}

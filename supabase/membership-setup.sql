@@ -359,3 +359,10 @@ where not exists (select 1 from public.learn_articles where title = 'How your fe
 alter table public.exercise_library add column if not exists places text[] not null default '{}';
 alter table public.exercise_library add column if not exists level text;
 alter table public.exercise_library add column if not exists family text;
+
+-- 15) Sets can be a range like "1-3".
+do $$ begin
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'exercise_library' and column_name = 'default_sets' and data_type <> 'text') then
+    alter table public.exercise_library alter column default_sets type text using default_sets::text;
+  end if;
+end $$;

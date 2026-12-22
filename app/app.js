@@ -914,7 +914,7 @@
       '<div class="fld"><label for="lb_name">Name *</label><input id="lb_name" value="' + esc(e.name || '') + '"></div>' +
       (function () { if (S.lfFor !== (e.id || 'new')) { S.lfFor = e.id || 'new'; S.lfSel = e.id ? (placesOf(e).length ? placesOf(e).slice() : guessPlaces(e)) : []; S.lfLvl = e.level || (e.id ? guessLevel(e) : 'Foundation'); } return goalPick('lfSel') + lvlPick('lfLvl') + famField('lb_fam', e.family || ''); })() +
       '<div class="fld"><label for="lb_eq">Equipment</label><input id="lb_eq" value="' + esc(e.equipment || '') + '" placeholder="Kettlebell"></div>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div class="fld"><label for="lb_sets">Sets</label><input id="lb_sets" inputmode="numeric" value="' + esc(e.default_sets || 3) + '"></div><div class="fld"><label for="lb_reps">Reps</label><input id="lb_reps" value="' + esc(e.default_reps || '') + '" placeholder="10"></div><div class="fld"><label for="lb_load">Load</label><input id="lb_load" value="' + esc(e.default_load || '') + '" placeholder="16 kg"></div></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div class="fld"><label for="lb_sets">Sets</label><input id="lb_sets" placeholder="3 or 1-3" value="' + esc(e.default_sets || 3) + '"></div><div class="fld"><label for="lb_reps">Reps</label><input id="lb_reps" value="' + esc(e.default_reps || '') + '" placeholder="10"></div><div class="fld"><label for="lb_load">Load</label><input id="lb_load" value="' + esc(e.default_load || '') + '" placeholder="16 kg"></div></div>' +
       '<div class="fld"><label for="lb_cues">Coaching cues</label><textarea id="lb_cues" rows="3">' + esc(e.cues || '') + '</textarea></div>' +
       '<div class="fld"><label for="lb_vid">Demo video link</label><input id="lb_vid" value="' + esc(e.video_url || '') + '" placeholder="YouTube (unlisted), Google Drive or Bunny link"></div>' +
       '<label class="tick"><input type="checkbox" id="lb_hidden"' + (e.hidden ? ' checked' : '') + '> <span><b>Draft</b>: hide from members until it\'s ready</span></label>' +
@@ -966,7 +966,7 @@
       goalPick('qsSel') + lvlPick('qsLvl') + famField('qs_fam', e.family || guessFamily(e.name)) +
       '<div class="fld"><label for="qs_eq">Equipment</label><input id="qs_eq" value="' + esc(e.equipment || '') + '" placeholder="None, Kettlebell…"></div>' +
       '<div class="fld"><label>Sets × reps</label><div class="qsecs">' + QS_PRESETS.map(function (p) { return '<button type="button" class="qsec small" data-act="qspre" data-s="' + p[0] + '" data-r="' + esc(p[1]) + '">' + p[0] + ' × ' + esc(p[1]) + '</button>'; }).join('') + '</div></div>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div class="fld"><label for="qs_sets">Sets</label><input id="qs_sets" inputmode="numeric" value="' + esc(e.default_sets || 3) + '"></div><div class="fld"><label for="qs_reps">Reps</label><input id="qs_reps" value="' + esc(e.default_reps || '') + '"></div><div class="fld"><label for="qs_load">Load</label><input id="qs_load" value="' + esc(e.default_load || '') + '" placeholder="Bodyweight"></div></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div class="fld"><label for="qs_sets">Sets</label><input id="qs_sets" placeholder="3 or 1-3" value="' + esc(e.default_sets || 3) + '"></div><div class="fld"><label for="qs_reps">Reps</label><input id="qs_reps" value="' + esc(e.default_reps || '') + '"></div><div class="fld"><label for="qs_load">Load</label><input id="qs_load" value="' + esc(e.default_load || '') + '" placeholder="Bodyweight"></div></div>' +
       '<div class="fld"><label for="qs_cues">Cue</label><textarea id="qs_cues" rows="3" placeholder="One short, loose cue">' + esc(e.cues || '') + '</textarea></div>' +
       '<button class="btn block" data-act="qssave" data-id="' + esc(e.id) + '">Save &amp; next</button>' +
       '<p class="small muted" style="text-align:center;margin:0">Saving publishes it to members. Skip keeps it as a draft.</p></div>';
@@ -1067,7 +1067,8 @@
       '<div class="row" style="flex-wrap:wrap"><button class="btn mini" data-act="pick">+ From library</button><button class="btn ghost mini" data-act="addexrow">+ Blank</button><button class="btn mini gold" data-act="savetplform" data-id="' + (t.id || '') + '">Save template</button></div>' +
       (t.id ? '<button class="x" style="width:auto;padding:0 10px;justify-self:start" data-act="deltpl" data-id="' + t.id + '">Delete template</button>' : '') + '</div>';
   }
-  function libRowToEx(e) { return { name: e.name, sets: e.default_sets || 3, reps: e.default_reps || '', load: e.default_load || '', detail: e.cues || '', video_url: e.video_url || '', library_id: e.id }; }
+  function setsNum(v) { var m = String(v || '').match(/\d+/g); return m ? +m[m.length - 1] : 3; }
+  function libRowToEx(e) { return { name: e.name, sets: setsNum(e.default_sets), reps: e.default_reps || '', load: e.default_load || '', detail: e.cues || '', video_url: e.video_url || '', library_id: e.id }; }
   function openPicker(container, onDone) {
     var lib = S.data.library || [], sel = {}, cat = '', qy = '';
     var ov = document.createElement('div'); ov.className = 'picker'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Pick exercises');
@@ -1301,7 +1302,7 @@
           var qe = (D.library || []).find(function (x) { return String(x.id) === String(d.id); }) || {};
           var qsel = (S.qsSel || []).slice();
           if (!qsel.length) return toastLite('Tap at least one goal row.');
-          var qrow = { name: val('qs_name') || qe.name, places: qsel, level: S.qsLvl || 'Build', family: val('qs_fam') || null, category: qsel[0].split('::')[0], equipment: document.getElementById('qs_eq') ? (val('qs_eq') || null) : (qe.equipment || null), default_sets: +val('qs_sets') || 3, default_reps: val('qs_reps') || null, default_load: val('qs_load') || null, cues: val('qs_cues') || null, hidden: false };
+          var qrow = { name: val('qs_name') || qe.name, places: qsel, level: S.qsLvl || 'Build', family: val('qs_fam') || null, category: qsel[0].split('::')[0], equipment: document.getElementById('qs_eq') ? (val('qs_eq') || null) : (qe.equipment || null), default_sets: val('qs_sets') || '3', default_reps: val('qs_reps') || null, default_load: val('qs_load') || null, cues: val('qs_cues') || null, hidden: false };
           if (document.getElementById('qs_focus') && (val('qs_focus') || qe.focus)) qrow.focus = val('qs_focus') || null;
           t.disabled = true; t.textContent = 'Saving…';
           var qsv = await q(sb.from('exercise_library').update(qrow).eq('id', d.id).select().single());
@@ -1556,7 +1557,7 @@
         case 'libimport': S.sub = 'libimport'; window.scrollTo(0, 0); return draw();
         case 'savelib': {
           if (!(S.lfSel || []).length) return toast('Tap at least one goal row.');
-          var lrow = { name: val('lb_name'), places: S.lfSel.slice(), level: S.lfLvl || 'Build', family: val('lb_fam') || null, category: S.lfSel[0].split('::')[0], equipment: val('lb_eq') || null, default_sets: +val('lb_sets') || 3, default_reps: val('lb_reps') || null, default_load: val('lb_load') || null, cues: val('lb_cues') || null, video_url: val('lb_vid') || null };
+          var lrow = { name: val('lb_name'), places: S.lfSel.slice(), level: S.lfLvl || 'Build', family: val('lb_fam') || null, category: S.lfSel[0].split('::')[0], equipment: val('lb_eq') || null, default_sets: val('lb_sets') || '3', default_reps: val('lb_reps') || null, default_load: val('lb_load') || null, cues: val('lb_cues') || null, video_url: val('lb_vid') || null };
           var hEl = document.getElementById('lb_hidden'), fEl = document.getElementById('lb_feat'), prevE = (D.library || []).find(function (x) { return x.id === d.id; }) || {};
           if (hEl && (hEl.checked || prevE.hidden)) lrow.hidden = hEl.checked;
           if (fEl && (fEl.checked || prevE.featured)) lrow.featured = fEl.checked;
@@ -1582,11 +1583,11 @@
             var exist = c[7] ? (D.library || []).find(function (x) { return x.video_url === c[7]; }) : null;
             if (exist && upd) {
               var ch = {}; if (c[0] && c[0] !== exist.name) ch.name = c[0]; var fc = findCat(c[1]); if (fc) ch.category = fc;
-              if (c[2]) ch.equipment = c[2]; if (+c[3]) ch.default_sets = +c[3]; if (c[4]) ch.default_reps = c[4]; if (c[5]) ch.default_load = c[5]; if (c[6]) ch.cues = c[6]; if (c[8]) ch.focus = c[8];
+              if (c[2]) ch.equipment = c[2]; if (c[3]) ch.default_sets = String(c[3]).trim(); if (c[4]) ch.default_reps = c[4]; if (c[5]) ch.default_load = c[5]; if (c[6]) ch.cues = c[6]; if (c[8]) ch.focus = c[8];
               if (Object.keys(ch).length) updates.push([exist.id, ch]); return;
             }
             if (exist || (c[7] && rows.some(function (x) { return x.video_url === c[7]; }))) { dup++; return; }
-            var r1 = { name: c[0], category: cat, equipment: c[2] || null, default_sets: +c[3] || 3, default_reps: c[4] || null, default_load: c[5] || null, cues: c[6] || null, video_url: c[7] || null };
+            var r1 = { name: c[0], category: cat, equipment: c[2] || null, default_sets: String(c[3] || '3').trim(), default_reps: c[4] || null, default_load: c[5] || null, cues: c[6] || null, video_url: c[7] || null };
             var fo = c[8] || OLD_FOCUS[(c[1] || '').trim().toLowerCase()]; if (fo) r1.focus = fo;
             if (asDraft || cat === 'Unsorted') r1.hidden = true;
             rows.push(r1);

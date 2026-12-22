@@ -912,7 +912,7 @@
     var e = (S.data.library || []).find(function (x) { return x.id === S.libEditId; }) || {};
     return (e.video_url ? videoEmbed(e.video_url) : '') + '<div><p class="label">' + (e.id ? 'Edit exercise' : 'New exercise') + (e.id && CATS.indexOf(e.category) < 0 ? ' · <span style="color:var(--rust)">Unsorted: pick a section</span>' : '') + '</p><h2>' + esc(e.name || 'New exercise') + '</h2></div><div class="form">' +
       '<div class="fld"><label for="lb_name">Name *</label><input id="lb_name" value="' + esc(e.name || '') + '"></div>' +
-      (function () { if (S.lfFor !== (e.id || 'new')) { S.lfFor = e.id || 'new'; S.lfSel = e.id ? (placesOf(e).length ? placesOf(e).slice() : guessPlaces(e)) : []; S.lfLvl = e.level || (e.id ? guessLevel(e) : 'Foundation'); } return goalPick('lfSel') + lvlPick('lfLvl'); })() +
+      (function () { if (S.lfFor !== (e.id || 'new')) { S.lfFor = e.id || 'new'; S.lfSel = e.id ? placesOf(e).slice() : []; S.lfLvl = e.level || (e.id ? guessLevel(e) : 'Foundation'); } return goalPick('lfSel') + lvlPick('lfLvl'); })() +
       '<div class="fld"><label for="lb_eq">Equipment</label><input id="lb_eq" value="' + esc(e.equipment || '') + '" placeholder="Kettlebell"></div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div class="fld"><label for="lb_sets">Sets</label><input id="lb_sets" placeholder="3 or 1-3" value="' + esc(e.default_sets || 3) + '"></div><div class="fld"><label for="lb_reps">Reps</label><input id="lb_reps" value="' + esc(e.default_reps || '') + '" placeholder="10"></div><div class="fld"><label for="lb_load">Load</label><input id="lb_load" value="' + esc(e.default_load || '') + '" placeholder="16 kg"></div></div>' +
       '<div class="fld"><label for="lb_cues">Coaching cues</label><textarea id="lb_cues" rows="3">' + esc(e.cues || '') + '</textarea></div>' +
@@ -976,7 +976,7 @@
     var q0 = qsQueue(), e = q0[0], total = (S.data.library || []).length, left = q0.length;
     if (!e && S.qsAll) return '<div class="empty" style="margin-top:20px"><h3>All ' + total + ' re-sorted</h3><p>Every exercise has been through re-sort.</p><button class="btn ghost" data-act="qsrestart">Start over from the top</button></div>';
     if (!e) return '<div class="empty" style="margin-top:20px"><h3>All caught up</h3><p>Every exercise has been reviewed and published.' + (Object.keys(S.qsSkip || {}).length ? ' You skipped ' + Object.keys(S.qsSkip).length + '; they\'re still drafts.' : '') + '</p><button class="btn ghost" data-act="qsreset">Go through skipped ones</button></div>';
-    if (!S.qsSel || S.qsFor !== e.id) { S.qsFor = e.id; S.qsSel = placesOf(e).length ? placesOf(e).slice() : guessPlaces(e); S.qsLvl = e.level || guessLevel(e); }
+    if (!S.qsSel || S.qsFor !== e.id) { S.qsFor = e.id; S.qsSel = placesOf(e).slice(); S.qsLvl = e.level || guessLevel(e); }
     return videoEmbed(e.video_url) +
       '<div class="row"><p class="label">' + (S.qsAll ? left + ' left · ' + (S.data.library || []).filter(function (x) { return (S.qsDone || {})[x.id]; }).length + ' done' + (Object.keys(S.qsSkip || {}).length ? ' · ' + Object.keys(S.qsSkip).length + ' skipped' : '') + ' · <button class="linkbtn" data-act="qsrestart" style="font-size:11px;padding:0">start over</button>' : left + ' left to review · ' + (total - left) + ' done') + '</p><button class="chip" data-act="qsskip" data-id="' + esc(e.id) + '">Skip</button></div>' +
       '<div class="form">' +

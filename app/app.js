@@ -904,7 +904,7 @@
       '<div class="list">' + (list.length ? list.map(function (e) { return '<button class="li tap" data-act="editlib" data-id="' + e.id + '"><span><b>' + esc(e.name) + '</b>' + (e.hidden ? ' <span class="chip">Draft</span>' : '') +  (placesOf(e).length ? '' : ' <span class="chip" style="color:var(--rust);border-color:var(--rust)">No goal</span>') + '<br><span class="small muted">' + esc(e.category) + (e.equipment ? ' · ' + esc(e.equipment) : '') + ' · ' + (e.default_sets || '') + ' × ' + esc(e.default_reps || '') + '</span></span>' + (e.video_url ? '<span class="chip ok">Video</span>' : '<span class="chip">No video</span>') + '</button>'; }).join('') : '<p class="muted small" style="padding:12px 0">' + (lib.length ? 'No exercises match.' : 'Your library is empty. Run the library setup code in Supabase, or add exercises with + New.') + '</p>') + '</div>' +
       '<button class="btn ghost block" data-act="libimport">Import from spreadsheet</button>' +
       '<button class="btn block" data-act="rsopen">Sort by row</button><p class="small muted" style="margin:-4px 0 6px">Pick a row, then tap every exercise that belongs in it.</p>' +
-      '<button class="btn ghost block" data-act="qsall">Re-sort all exercises</button>' +
+      '<button class="btn ghost block" data-act="qsall">' + (function () { var L = S.data.library || [], n = L.filter(function (x) { return !placesOf(x).length; }).length; return n ? 'Continue sorting · ' + n + ' left' : 'All sorted ✓'; })() + '</button>' +
       '<button class="btn ghost block" data-go="learnedit">Edit Learn articles</button>' +
       '<button class="btn block" data-act="asmember">View as a Library member</button>');
   }

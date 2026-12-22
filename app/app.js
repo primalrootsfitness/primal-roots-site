@@ -825,7 +825,7 @@
   var GOALS = [
     { name: 'Move Better', blurb: 'Gentle, foundational bodyweight work for your feet, hips, low back and flow.', rows: ['Start here', 'Feet & Foot-to-Glute', 'Hips & Low Back', 'Flow, Spine & Shoulders'] },
     { name: 'Build Muscle', blurb: 'Loaded strength for size and shape.', rows: ['Start here', 'Push', 'Pull', 'Legs & Glutes'] },
-    { name: 'Power', blurb: 'Explosive rotation, throws and upper body, with a core that transfers force.', rows: ['Start here', 'Throws & Slams', 'Explosive Upper', 'Landmine', 'Mace', 'Rotations', 'Core'] },
+    { name: 'Power', blurb: 'Explosive rotation, throws and upper body, with a core that transfers force.', rows: ['Start here', 'Throws & Slams', 'Explosive Upper', 'Explosive Lower', 'Landmine', 'Mace', 'Rotations', 'Core'] },
     { name: 'Jump Higher', blurb: 'Springy feet, strong hips and explosive jumps.', rows: ['Start here', 'Foundation', 'Plyos & Jumps', 'Power Builders'] },
     { name: 'Get Faster', blurb: 'Sprint mechanics, quick feet and a bigger engine.', rows: ['Start here', 'Foundation', 'Sprint Drills', 'Footwork & Agility', 'Conditioning'] }
   ];

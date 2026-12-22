@@ -825,13 +825,13 @@
   var GOALS = [
     { name: 'Move Better', blurb: 'Gentle, foundational bodyweight work for your feet, hips, low back and flow.', rows: ['Start here', 'Feet & Foot-to-Glute', 'Hips & Low Back', 'Flow, Spine & Shoulders'] },
     { name: 'Build Muscle', blurb: 'Loaded strength for size and shape.', rows: ['Start here', 'Push', 'Pull', 'Legs & Glutes'] },
-    { name: 'Rotational Power', blurb: 'Explosive rotation and a core that transfers force.', rows: ['Start here', 'Throws & Slams', 'Landmine', 'Mace', 'Rotations', 'Core'] },
+    { name: 'Power', blurb: 'Explosive rotation, throws and upper body, with a core that transfers force.', rows: ['Start here', 'Throws & Slams', 'Explosive Upper', 'Landmine', 'Mace', 'Rotations', 'Core'] },
     { name: 'Jump Higher', blurb: 'Springy feet, strong hips and explosive jumps.', rows: ['Start here', 'Foundation', 'Plyos & Jumps', 'Power Builders'] },
     { name: 'Get Faster', blurb: 'Sprint mechanics, quick feet and a bigger engine.', rows: ['Start here', 'Foundation', 'Sprint Drills', 'Footwork & Agility', 'Conditioning'] }
   ];
   var GOAL_NAMES = GOALS.map(function (g) { return g.name; });
   var LEVELS = ['Foundation', 'Build', 'Advanced'];
-  function placesOf(e) { var p = (e.places || []).map(function (x) { return x === 'Jump Higher::Landings' ? 'Jump Higher::Plyos & Jumps' : x; }); return p.filter(function (x, i) { return p.indexOf(x) === i; }); }
+  function placesOf(e) { var p = (e.places || []).map(function (x) { return x === 'Jump Higher::Landings' ? 'Jump Higher::Plyos & Jumps' : x.indexOf('Rotational Power::') === 0 ? 'Power::' + x.slice(18) : x; }); return p.filter(function (x, i) { return p.indexOf(x) === i; }); }
   function inGoal(e, g) { return placesOf(e).some(function (p) { return p.indexOf(g + '::') === 0; }); }
   function inRow(e, g, r) { return placesOf(e).indexOf(g + '::' + r) > -1; }
   function lvlIdx(e) { var i = LEVELS.indexOf(e.level); return i < 0 ? 1 : i; }
@@ -865,8 +865,8 @@
       else if (c === 'Warm-ups & Fascia Flow') add(/foot|feet|toe|marble|samurai|seiza/i.test(n) ? 'Move Better::Feet & Foot-to-Glute' : 'Move Better::Flow, Spine & Shoulders');
       else if (c === 'Upper Body') add(/row|pull|curl|chin/i.test(n) ? 'Build Muscle::Pull' : 'Build Muscle::Push');
       else if (c === 'Lower Body') { add('Build Muscle::Legs & Glutes'); if (/ball of foot|iso|hold|slant/i.test(n)) add('Jump Higher::Foundation'); }
-      else if (c === 'Core & Rotation') add(/landmine/i.test(n) ? 'Rotational Power::Landmine' : /mace|club/i.test(n) ? 'Rotational Power::Mace' : /slam|throw|toss|pass/i.test(n) ? 'Rotational Power::Throws & Slams' : /twist|rotat|swing|pendulum|windmill|golf/i.test(n) ? 'Rotational Power::Rotations' : 'Rotational Power::Core');
-      else if (c === 'Power') add(/slam|throw|toss|pass|punch/i.test(n) ? 'Rotational Power::Throws & Slams' : /landmine/i.test(n) ? 'Rotational Power::Landmine' : /mace|club/i.test(n) ? 'Rotational Power::Mace' : 'Jump Higher::Power Builders');
+      else if (c === 'Core & Rotation') add(/landmine/i.test(n) ? 'Power::Landmine' : /mace|club/i.test(n) ? 'Power::Mace' : /slam|throw|toss|pass/i.test(n) ? 'Power::Throws & Slams' : /twist|rotat|swing|pendulum|windmill|golf/i.test(n) ? 'Power::Rotations' : 'Power::Core');
+      else if (c === 'Power') add(/slam|throw|toss|pass|punch/i.test(n) ? 'Power::Throws & Slams' : /landmine/i.test(n) ? 'Power::Landmine' : /mace|club/i.test(n) ? 'Power::Mace' : 'Jump Higher::Power Builders');
       else if (c === 'Vertical Jump') add(/iso|hold|heel|ball of foot/i.test(n) ? 'Jump Higher::Foundation' : 'Jump Higher::Plyos & Jumps');
       else if (c === 'Speed & Agility') add(/sprint|skip|knee|drive/i.test(n) ? 'Get Faster::Sprint Drills' : 'Get Faster::Footwork & Agility');
       else if (c === 'Hand-Eye Coordination') add('Get Faster::Footwork & Agility');

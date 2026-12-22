@@ -371,3 +371,9 @@ end $$;
 update public.exercise_library
 set places = (select coalesce(array_agg(distinct x), '{}') from unnest(array_replace(places, 'Jump Higher::Landings', 'Jump Higher::Plyos & Jumps')) as x)
 where 'Jump Higher::Landings' = any(places);
+
+-- 17) Rotational Power renamed to Power.
+update public.exercise_library
+set places = (select coalesce(array_agg(distinct replace(x, 'Rotational Power::', 'Power::')), '{}') from unnest(places) as x)
+where exists (select 1 from unnest(places) x where x like 'Rotational Power::%');
+update public.exercise_library set category = 'Power' where category = 'Rotational Power';

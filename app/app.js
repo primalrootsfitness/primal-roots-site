@@ -672,16 +672,16 @@
     covObs = new IntersectionObserver(function (ents) {
       ents.forEach(function (en) {
         var el = en.target, id = el.dataset.yt;
-        if (en.isIntersecting && !el.firstChild) {
+        if (en.isIntersecting && !el.querySelector('iframe')) {
           var f = document.createElement('iframe');
           f.src = IS_NATIVE ? 'https://www.primalroots.fit/yt.html?c=1&v=' + id : 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&mute=1&loop=1&playlist=' + id + '&controls=0&playsinline=1&modestbranding=1&rel=0&disablekb=1&fs=0&iv_load_policy=3';
           f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.referrerPolicy = 'strict-origin-when-cross-origin'; f.setAttribute('tabindex', '-1'); f.setAttribute('aria-hidden', 'true'); f.title = '';
           /* Keep the video invisible while YouTube flashes its play buttons, show the still image meanwhile. */
           f.style.opacity = '0'; f.style.transition = 'opacity .6s';
-          if (!el.style.backgroundImage) { el.style.backgroundImage = 'url(https://i.ytimg.com/vi/' + id + '/hqdefault.jpg)'; el.style.backgroundSize = '180%'; el.style.backgroundPosition = 'center'; }
+          if (!el.querySelector('img')) el.insertAdjacentHTML('afterbegin', thumbImg({ video_url: 'https://youtu.be/' + id }, true));
           el.appendChild(f);
           setTimeout(function () { f.style.opacity = '1'; }, 4500);
-        } else if (!en.isIntersecting && el.firstChild) { el.innerHTML = ''; }
+        } else if (!en.isIntersecting && el.querySelector('iframe')) { el.querySelector('iframe').remove(); }
       });
     }, { threshold: 0.2 });
     els.forEach(function (el) { covObs.observe(el); });

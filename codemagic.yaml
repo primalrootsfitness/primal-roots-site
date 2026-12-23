@@ -32,10 +32,19 @@ workflows:
           sed -i '' "s/MARKETING_VERSION = [0-9.]*;/MARKETING_VERSION = 1.0;/g" ios/App/App.xcodeproj/project.pbxproj
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" ios/App/App/Info.plist || true
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Primal Roots" ios/App/App/Info.plist || true
+          for f in ios/App/App.xcodeproj/project.pbxproj ios/App/Pods/Pods.xcodeproj/project.pbxproj; do
+            [ -f "$f" ] && sed -i '' "s/ENABLE_USER_SCRIPT_SANDBOXING = YES;/ENABLE_USER_SCRIPT_SANDBOXING = NO;/g" "$f"
+          done
+          true
       - name: Code signing
         script: xcode-project use-profiles --project ios/App/App.xcodeproj
       - name: Build the app
-        script: xcode-project build-ipa --workspace ios/App/App.xcworkspace --scheme App
+        script: |
+          xcode-project build-ipa --workspace ios/App/App.xcworkspace --scheme App || {
+            echo "================ XCODE ERRORS ================"
+            grep -hE "error:|Sandbox:|Signing|requires a provisioning|No profiles" /tmp/xcodebuild_logs/*.log | sort -u | head -40
+            exit 1
+          }
     artifacts:
       - build/ios/ipa/*.ipa
       - ios-app/build/ios/ipa/*.ipa

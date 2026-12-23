@@ -1171,7 +1171,7 @@
     else body = S.sub === 'client' ? coachClient() : S.sub === 'addclient' ? '<div><p class="label">New client</p><h2>Add client</h2></div>' + clientForm(null) :
       S.sub === 'ptedit' ? ptEditor() : S.sub === 'assign' ? assignScreen() : S.sub === 'libedit' ? libForm() : S.sub === 'libimport' ? importScreen() : S.sub === 'secedit' ? sectionEditor() : S.sub === 'qsort' ? quickSort() : S.sub === 'rsort' ? rowSort() : S.sub === 'learnedit' ? learnEditor() : S.sub === 'artedit' ? artForm() : S.sub === 'foodedit' ? foodForm() : S.sub === 'foodimport' ? foodImportScreen() : S.sub === 'tpledit' ? templateEditor() :
       ({ today: coachToday, clients: coachClients, library: coachLibrary, schedule: coachSchedule, inbox: coachInbox })[S.tab]();
-    var back = !!S.sub || (isCoach && S.tab === 'inbox' && S.chatWith);
+    var back = !!S.sub || (isCoach && S.tab === 'inbox' && S.chatWith) || (!isCoach && S.tab === 'library' && !S.mQ && (S.mGoal || S.mRow));
     var tabs = isCoach ? COACH_TABS : member ? MEMBER_TABS : CLIENT_TABS, showTabs = isCoach || S.data.client || (member && (S.access || S.asMember));
     root.innerHTML = '<header class="top">' + (back ? '<button class="back" data-act="back">← Back</button>' : MARK) + '<h1>' + esc(title()) + '</h1></header>' +
       '<main class="screen">' + body + '</main>' +
@@ -1244,14 +1244,14 @@
     var d = t.dataset, D = S.data;
     if (t.tagName === 'A') return;
     try {
-      if (d.tab) { S.tab = d.tab; S.sub = null; S.chatWith = null; window.scrollTo(0, 0);
+      if (d.tab) { if (d.tab === 'library' && S.tab === 'library') { S.mGoal = null; S.mRow = null; } S.tab = d.tab; S.sub = null; S.chatWith = null; window.scrollTo(0, 0);
         if (S.role !== 'coach' && d.tab === 'chat' && D.unread) { D.unread = 0; markRead(D.client.id, 'coach'); }
         return draw(); }
       if (d.go) { S.sub = d.go; S.subId = d.id; if (d.go === 'checkin') { var tc = D.todayCheckin; S.ck = tc ? { weight: tc.weight, sleep: tc.sleep, energy: tc.energy, soreness: tc.soreness, stress: tc.stress, note: tc.note } : {}; } window.scrollTo(0, 0); return draw(); }
       if (d.client) { S.sub = 'client'; S.ctab = 'overview'; D.detail = null; draw(); await loadDetail(d.client); window.scrollTo(0, 0); return draw(); }
       if (d.ct) { S.ctab = d.ct; return draw(); }
       switch (d.act) {
-        case 'back': if (S.sub === 'artedit') S.sub = 'learnedit'; else if (S.sub === 'ex' && S.famBack) { S.sub = 'fam'; S.subId = S.famBack; S.famBack = null; } else if (S.sub) S.sub = null; else S.chatWith = null; window.scrollTo(0, 0); return draw();
+        case 'back': if (S.sub === 'artedit') S.sub = 'learnedit'; else if (S.sub === 'ex' && S.famBack) { S.sub = 'fam'; S.subId = S.famBack; S.famBack = null; } else if (S.sub) S.sub = null; else if (S.mRow) S.mRow = null; else if (S.mGoal) S.mGoal = null; else S.chatWith = null; window.scrollTo(0, 0); return draw();
         case 'signout': await sb.auth.signOut(); S.session = null; S.linkSent = null; return draw();
         case 'resetlogin': S.linkSent = null; return draw();
         case 'pwmode': S.pwMode = true; return draw();

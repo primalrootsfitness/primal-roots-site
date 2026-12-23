@@ -377,3 +377,7 @@ update public.exercise_library
 set places = (select coalesce(array_agg(distinct replace(x, 'Rotational Power::', 'Power::')), '{}') from unnest(places) as x)
 where exists (select 1 from unnest(places) x where x like 'Rotational Power::%');
 update public.exercise_library set category = 'Power' where category = 'Rotational Power';
+
+-- 18) Apple App Review test account: always has Library access.
+insert into public.memberships (email, status) values ('appreview@primalroots.fit', 'active')
+on conflict (email) do update set status = 'active', updated_at = now();

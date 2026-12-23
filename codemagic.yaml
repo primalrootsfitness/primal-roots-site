@@ -42,7 +42,10 @@ workflows:
         script: |
           xcode-project build-ipa --workspace ios/App/App.xcworkspace --scheme App || {
             echo "================ XCODE ERRORS ================"
-            grep -hE "error:|Sandbox:|Signing|requires a provisioning|No profiles" /tmp/xcodebuild_logs/*.log | sort -u | head -40
+            ls -la /tmp/xcodebuild_logs/ 2>/dev/null
+            grep -hiE "error|Sandbox:|requires a provisioning|No profiles|failed" /tmp/xcodebuild_logs/*.log 2>/dev/null | grep -v "^\s*$" | sort -u | head -40
+            echo "================ LAST LINES ================"
+            tail -n 40 /tmp/xcodebuild_logs/*.log 2>/dev/null
             exit 1
           }
     artifacts:

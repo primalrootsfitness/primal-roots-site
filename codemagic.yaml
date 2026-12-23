@@ -13,6 +13,7 @@ workflows:
         distribution_type: app_store
         bundle_identifier: fit.primalroots.app
       node: 20
+      cocoapods: default
       xcode: latest
     scripts:
       - name: Install packages
@@ -20,7 +21,7 @@ workflows:
       - name: Copy the web app in
         script: npm run copy
       - name: Create the iOS project
-        script: npx cap add ios --packagemanager SPM
+        script: npx cap add ios
       - name: App icons and splash
         script: npx @capacitor/assets generate --ios
       - name: Sync
@@ -34,7 +35,7 @@ workflows:
       - name: Code signing
         script: xcode-project use-profiles --project ios/App/App.xcodeproj
       - name: Build the app
-        script: xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
+        script: xcode-project build-ipa --workspace ios/App/App.xcworkspace --scheme App
     artifacts:
       - build/ios/ipa/*.ipa
       - ios-app/build/ios/ipa/*.ipa

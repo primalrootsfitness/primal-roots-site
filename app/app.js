@@ -692,9 +692,16 @@
     var pick = lib.find(function (e) { return inRow(e, g, 'Start here') && ytId(e.video_url); }) || lib.find(function (e) { return inGoal(e, g) && ytId(e.video_url); });
     return pick ? ytId(pick.video_url) : '';
   }
+  /* Goal cover clips are hosted on the site (sharp, instant, no YouTube buttons). Add a goal here once its clip is in media/covers. */
+  var COVER_CLIPS = { 'Move Better': 'move-better' };
+  function coverClip(name) {
+    var c = COVER_CLIPS[name]; if (!c) return '';
+    var b = 'https://www.primalroots.fit/media/covers/' + c;
+    return '<video src="' + b + '.mp4" poster="' + b + '.jpg" autoplay muted loop playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>';
+  }
   function gCard(g, lib, tag) {
-    var yt = goalCover(g.name, lib), n = lib.filter(function (e) { return inGoal(e, g.name); }).length;
-    return '<' + (tag || 'button') + ' class="vsec' + (tag ? ' banner' : '') + '"' + (tag ? '' : ' data-act="mgoal" data-v="' + esc(g.name) + '"') + '><div class="vbg"' + (yt ? ' data-yt="' + yt + '"' : '') + '></div><div class="vshade"></div>' +
+    var n = lib.filter(function (e) { return inGoal(e, g.name); }).length;
+    return '<' + (tag || 'button') + ' class="vsec' + (tag ? ' banner' : '') + '"' + (tag ? '' : ' data-act="mgoal" data-v="' + esc(g.name) + '"') + '><div class="vbg">' + coverClip(g.name) + '</div><div class="vshade"></div>' +
       '<div class="vtxt"><span class="vcount">' + n + ' exercise' + (n === 1 ? '' : 's') + '</span><b>' + esc(g.name) + '</b><span class="vblurb">' + esc(g.blurb) + '</span></div></' + (tag || 'button') + '>';
   }
   function famCard(f) {

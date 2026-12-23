@@ -693,7 +693,7 @@
     return pick ? ytId(pick.video_url) : '';
   }
   /* Goal cover clips are hosted on the site (sharp, instant, no YouTube buttons). Add a goal here once its clip is in media/covers. */
-  var COVER_CLIPS = { 'Move Better': 'move-better', 'Build Muscle': 'build-muscle', 'Get Faster': 'get-faster', 'Jump Higher': 'jump-higher' };
+  var COVER_CLIPS = { 'Move Better': 'move-better', 'Build Muscle': 'build-muscle', 'Get Faster': 'get-faster', 'Jump Higher': 'jump-higher', 'Power': 'power' };
   function coverClip(name) {
     var c = COVER_CLIPS[name]; if (!c) return '';
     var b = 'https://www.primalroots.fit/media/covers/' + c;

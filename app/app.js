@@ -621,11 +621,33 @@
     if (/\.(mp4|mov|m4v|webm)(\?|#|$)/i.test(url)) return '<div class="vid"><video src="' + esc(url) + '" controls playsinline preload="metadata"></video></div>';
     return '<a class="btn ghost block" href="' + esc(url) + '" target="_blank" rel="noopener">Watch the demo</a>';
   }
+  /* Exercise pictures: the tall Shorts frame first (sharp, no zoom), then wider fallbacks. e.thumb '1'-'3' picks a frame from 25/50/75% of the video. */
+  function thumbChain(e, big) {
+    var id = ytId(e.video_url); if (!id) { var t = ytThumb(e.video_url); return t ? [t] : []; }
+    var b = 'https://i.ytimg.com/vi/' + id + '/';
+    if (/^[123]$/.test(String(e.thumb || ''))) return [b + 'sd' + e.thumb + '.jpg', b + 'hq' + e.thumb + '.jpg'];
+    return [b + 'oar2.jpg'].concat(big ? [b + 'maxresdefault.jpg'] : []).concat([b + 'hqdefault.jpg']);
+  }
+  function thumbImg(e, big) {
+    var ch = thumbChain(e, big); if (!ch.length) return '';
+    return '<img src="' + esc(ch[0]) + '" data-chain="' + esc(ch.slice(1).join('|')) + '" alt="" loading="lazy" onload="prImg(this)" onerror="prImgErr(this)">';
+  }
+  window.prImgErr = function (img) { var c = (img.getAttribute('data-chain') || '').split('|').filter(Boolean); if (!c.length) { img.onerror = null; return; } img.setAttribute('data-chain', c.slice(1).join('|')); img.src = c[0]; };
+  window.prImg = function (img) { if (img.naturalWidth <= 120 && img.getAttribute('data-chain')) return window.prImgErr(img); img.classList.toggle('tall', img.naturalHeight > img.naturalWidth); };
+  function coverPick(k, e) {
+    var id = ytId(e.video_url); if (!id) return '';
+    var cur = S[k] || '', b = 'https://i.ytimg.com/vi/' + id + '/';
+    var opts = [['', 'Auto'], ['1', 'Early'], ['2', 'Middle'], ['3', 'Late']];
+    return '<div class="fld"><label>Cover picture</label><div class="covpick">' + opts.map(function (o) {
+      var ch = o[0] ? [b + 'sd' + o[0] + '.jpg', b + 'hq' + o[0] + '.jpg'] : [b + 'oar2.jpg', b + 'hqdefault.jpg'];
+      return '<button type="button" class="cp' + (cur === o[0] ? ' on' : '') + '" data-act="thumbpick" data-k="' + k + '" data-v="' + o[0] + '"><span><img src="' + esc(ch[0]) + '" data-chain="' + esc(ch[1]) + '" alt="" loading="lazy" onload="prImg(this)" onerror="prImgErr(this)"></span><i>' + o[1] + '</i></button>';
+    }).join('') + '</div><p class="small muted" style="margin:4px 0 0">Pick a frame that shows you doing the move.</p></div>';
+  }
   function ytThumb(u, big) { var id = ytId(u); if (id) return 'https://i.ytimg.com/vi/' + id + (big ? '/maxresdefault.jpg' : '/hqdefault.jpg'); var m = String(u || '').match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/); return m ? 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w240' : ''; }
   function libRow(e) {
     var th = ytThumb(e.video_url);
     return '<button class="li tap mrow" data-act="openex" data-id="' + esc(e.id) + '">' +
-      '<span class="mthumb">' + (th ? '<img src="' + esc(th) + '" alt="" loading="lazy">' : '') + '</span>' +
+      '<span class="mthumb">' + thumbImg(e) + '</span>' +
       '<span class="mrtxt"><b>' + esc(e.name) + '</b><br><span class="small muted">' +
       [e.level, e.equipment, (e.default_sets ? e.default_sets + ' × ' + (e.default_reps || '') : '')].filter(Boolean).map(esc).join(' · ') + '</span></span>' +
       (S.data.favs && S.data.favs[e.id] ? '<span class="mfav" aria-label="Saved">♥</span>' : '') + '</button>';
@@ -677,7 +699,7 @@
     var e = f.items[0], th = ytThumb(e.video_url, true), many = f.items.length > 1;
     var lv = many ? LEVELS.filter(function (l) { return f.items.some(function (x) { return (x.level || 'Build') === l; }); }) : [e.level || 'Build'];
     return '<button class="fcard" data-act="' + (many ? 'mfam' : 'openex') + '" data-id="' + esc(many ? f.key : e.id) + '">' +
-      '<span class="fthumb">' + (th ? '<img src="' + esc(th) + '" alt="" loading="lazy" onload="if(this.naturalWidth<=120&&this.src.indexOf(\'maxres\')>-1)this.src=this.src.replace(\'maxresdefault\',\'hqdefault\')" onerror="this.onerror=null;this.src=this.src.replace(\'maxresdefault\',\'hqdefault\')">' : '') + (many ? '<i>' + f.items.length + ' variations</i>' : '') + '</span>' +
+      '<span class="fthumb">' + thumbImg(e, true) + (many ? '<i>' + f.items.length + ' variations</i>' : '') + '</span>' +
       '<b>' + esc(f.name) + '</b><span class="flvl">' + esc(lv.length > 1 ? lv[0] + ' to ' + lv[lv.length - 1] : lv[0]) + '</span></button>';
   }
   function famRow(f) {
@@ -916,7 +938,7 @@
     var e = (S.data.library || []).find(function (x) { return x.id === S.libEditId; }) || {};
     return (e.video_url ? videoEmbed(e.video_url) : '') + '<div><p class="label">' + (e.id ? 'Edit exercise' : 'New exercise') + (e.id && CATS.indexOf(e.category) < 0 ? ' · <span style="color:var(--rust)">Unsorted: pick a section</span>' : '') + '</p><h2>' + esc(e.name || 'New exercise') + '</h2></div><div class="form">' +
       '<div class="fld"><label for="lb_name">Name *</label><input id="lb_name" value="' + esc(e.name || '') + '"></div>' +
-      (function () { if (S.lfFor !== (e.id || 'new')) { S.lfFor = e.id || 'new'; S.lfSel = e.id ? placesOf(e).slice() : []; S.lfLvl = e.level || (e.id ? guessLevel(e) : 'Foundation'); } return goalPick('lfSel') + lvlPick('lfLvl'); })() +
+      (function () { if (S.lfFor !== (e.id || 'new')) { S.lfFor = e.id || 'new'; S.lfSel = e.id ? placesOf(e).slice() : []; S.lfLvl = e.level || (e.id ? guessLevel(e) : 'Foundation'); S.lfThumb = e.thumb || ''; } return goalPick('lfSel') + lvlPick('lfLvl') + coverPick('lfThumb', e); })() +
       '<div class="fld"><label for="lb_eq">Equipment</label><input id="lb_eq" value="' + esc(e.equipment || '') + '" placeholder="Kettlebell"></div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div class="fld"><label for="lb_sets">Sets</label><input id="lb_sets" placeholder="3 or 1-3" value="' + esc(e.default_sets || 3) + '"></div><div class="fld"><label for="lb_reps">Reps</label><input id="lb_reps" value="' + esc(e.default_reps || '') + '" placeholder="10"></div><div class="fld"><label for="lb_load">Load</label><input id="lb_load" value="' + esc(e.default_load || '') + '" placeholder="16 kg"></div></div>' +
       '<div class="fld"><label for="lb_cues">Coaching cues</label><textarea id="lb_cues" rows="3">' + esc(e.cues || '') + '</textarea></div>' +
@@ -974,7 +996,7 @@
       '<input id="rsq" class="libsearch" type="search" placeholder="Search" value="' + esc(S.rsQ || '') + '" aria-label="Search exercises">' +
       '<div class="rsgrid">' + (list.length ? list.map(function (e) {
         var th = ytThumb(e.video_url), on = placesOf(e).indexOf(key) > -1;
-        return '<button class="rstile' + (on ? ' on' : '') + '" data-act="rstog" data-id="' + e.id + '" aria-pressed="' + on + '"><span class="rsimg">' + (th ? '<img src="' + esc(th) + '" alt="" loading="lazy">' : '') + '</span><b>' + esc(e.name) + '</b>' + (e.hidden ? '<span class="small muted">Draft</span>' : '') + '</button>';
+        return '<button class="rstile' + (on ? ' on' : '') + '" data-act="rstog" data-id="' + e.id + '" aria-pressed="' + on + '"><span class="rsimg">' + thumbImg(e) + '</span><b>' + esc(e.name) + '</b>' + (e.hidden ? '<span class="small muted">Draft</span>' : '') + '</button>';
       }).join('') : '<p class="small muted">Nothing here.</p>') + '</div>' +
       '<button class="btn ghost block" data-act="rswipe" style="margin-top:24px;color:var(--rust);border-color:var(--rust)">Clear every exercise out of every row</button>';
   }
@@ -987,12 +1009,12 @@
     if (!e && hist.length) return nav + '<div class="empty" style="margin-top:20px"><h3>' + (S.qsAll ? 'All ' + total + ' re-sorted' : 'All caught up') + '</h3><p>Tap Previous to go back and fix any you already did.</p>' + (S.qsAll ? '' : '') + '</div>';
     if (!e && S.qsAll) return '<div class="empty" style="margin-top:20px"><h3>All ' + total + ' re-sorted</h3><p>Every exercise is in at least one row. To fix one, use Previous or tap it in the Library list.</p><button class="btn ghost" data-act="qsrestart">Start over from the top</button></div>';
     if (!e) return '<div class="empty" style="margin-top:20px"><h3>All caught up</h3><p>Every exercise has been reviewed and published.' + (Object.keys(S.qsSkip || {}).length ? ' You skipped ' + Object.keys(S.qsSkip).length + '; they\'re still drafts.' : '') + '</p><button class="btn ghost" data-act="qsreset">Go through skipped ones</button></div>';
-    if (!S.qsSel || S.qsFor !== e.id) { S.qsFor = e.id; S.qsSel = placesOf(e).slice(); S.qsLvl = e.level || guessLevel(e); }
+    if (!S.qsSel || S.qsFor !== e.id) { S.qsFor = e.id; S.qsSel = placesOf(e).slice(); S.qsLvl = e.level || guessLevel(e); S.qsThumb = e.thumb || ''; }
     return nav + videoEmbed(e.video_url) +
       '<div class="row"><p class="label">' + (S.qsBackId ? 'Editing one you already did' : S.qsAll ? left + ' left · ' + (S.data.library || []).filter(function (x) { return placesOf(x).length; }).length + ' done' + (Object.keys(S.qsSkip || {}).length ? ' · ' + Object.keys(S.qsSkip).length + ' skipped' : '') : left + ' left to review · ' + (total - left) + ' done') + '</p><button class="chip" data-act="qsskip" data-id="' + esc(e.id) + '">Skip</button></div>' +
       '<div class="form">' +
       '<div class="fld"><label for="qs_name">Name</label><input id="qs_name" value="' + esc(e.name) + '"></div>' +
-      goalPick('qsSel') + lvlPick('qsLvl') +
+      goalPick('qsSel') + lvlPick('qsLvl') + coverPick('qsThumb', e) +
       '<div class="fld"><label for="qs_eq">Equipment</label><input id="qs_eq" value="' + esc(e.equipment || '') + '" placeholder="None, Kettlebell…"></div>' +
       '<div class="fld"><label>Sets × reps</label><div class="qsecs">' + QS_PRESETS.map(function (p) { return '<button type="button" class="qsec small" data-act="qspre" data-s="' + p[0] + '" data-r="' + esc(p[1]) + '">' + p[0] + ' × ' + esc(p[1]) + '</button>'; }).join('') + '</div></div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div class="fld"><label for="qs_sets">Sets</label><input id="qs_sets" placeholder="3 or 1-3" value="' + esc(e.default_sets || 3) + '"></div><div class="fld"><label for="qs_reps">Reps</label><input id="qs_reps" value="' + esc(e.default_reps || '') + '"></div><div class="fld"><label for="qs_load">Load</label><input id="qs_load" value="' + esc(e.default_load || '') + '" placeholder="Bodyweight"></div></div>' +
@@ -1351,12 +1373,14 @@
           return;
         }
         case 'qspre': { var se = document.getElementById('qs_sets'), re = document.getElementById('qs_reps'); if (se) se.value = d.s; if (re) re.value = d.r; return; }
+        case 'thumbpick': { S[d.k] = d.v || ''; var cps = t.parentNode.querySelectorAll('.cp'); for (var ci = 0; ci < cps.length; ci++) cps[ci].classList.toggle('on', cps[ci] === t); return; }
         case 'qssave': {
           var qe = (D.library || []).find(function (x) { return String(x.id) === String(d.id); }) || {};
           var qsel = (S.qsSel || []).slice();
           if (!qsel.length) return toastLite('Tap at least one goal row.');
           var qrow = { name: val('qs_name') || qe.name, places: qsel, level: S.qsLvl || 'Build', family: null, category: qsel[0].split('::')[0], equipment: document.getElementById('qs_eq') ? (val('qs_eq') || null) : (qe.equipment || null), default_sets: val('qs_sets') || '3', default_reps: val('qs_reps') || null, default_load: val('qs_load') || null, cues: val('qs_cues') || null, hidden: false };
           if (document.getElementById('qs_focus') && (val('qs_focus') || qe.focus)) qrow.focus = val('qs_focus') || null;
+          if ((S.qsThumb || '') !== (qe.thumb || '')) qrow.thumb = S.qsThumb || null;
           t.disabled = true; t.textContent = 'Saving…';
           var qsv = await q(sb.from('exercise_library').update(qrow).eq('id', d.id).select().single());
           D.library = D.library.map(function (x) { return x.id === qsv.id ? qsv : x; });
@@ -1614,6 +1638,7 @@
           var lrow = { name: val('lb_name'), places: S.lfSel.slice(), level: S.lfLvl || 'Build', family: null, category: S.lfSel[0].split('::')[0], equipment: val('lb_eq') || null, default_sets: val('lb_sets') || '3', default_reps: val('lb_reps') || null, default_load: val('lb_load') || null, cues: val('lb_cues') || null, video_url: val('lb_vid') || null };
           var hEl = document.getElementById('lb_hidden'), fEl = document.getElementById('lb_feat'), prevE = (D.library || []).find(function (x) { return x.id === d.id; }) || {};
           if (hEl && (hEl.checked || prevE.hidden)) lrow.hidden = hEl.checked;
+          if ((S.lfThumb || '') !== (prevE.thumb || '')) lrow.thumb = S.lfThumb || null;
           if (fEl && (fEl.checked || prevE.featured)) lrow.featured = fEl.checked;
 
           if (!lrow.name) return toast('Give the exercise a name.');

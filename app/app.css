@@ -279,3 +279,12 @@ body.mtheme .art{background:#14120E}
 .rstile.on .rsimg::after{content:"✓";position:absolute;top:6px;right:6px;width:26px;height:26px;display:grid;place-items:center;background:var(--rust);color:#fff;font:700 15px/1 var(--ui);border-radius:50%}
 .rstile:not(.on) .rsimg img{opacity:.75}
 .cats.wrap{flex-wrap:wrap;overflow:visible;margin-top:8px}
+
+/* Tall Shorts covers need no zoom */
+.fthumb img.tall,.mthumb img.tall,.rsimg img.tall,.cp img.tall{transform:none}
+.covpick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cp{display:flex;flex-direction:column;gap:4px;background:none;border:0;padding:0;cursor:pointer;color:inherit;font:500 12px/1.2 var(--ui);text-align:center}
+.cp span{display:block;aspect-ratio:4/5;overflow:hidden;border-radius:8px;border:3px solid transparent;background:var(--rule)}
+.cp img{width:100%;height:100%;object-fit:cover;transform:scale(1.8);display:block}
+.cp.on span{border-color:var(--rust)}
+.cp i{font-style:normal}

@@ -381,3 +381,6 @@ update public.exercise_library set category = 'Power' where category = 'Rotation
 -- 18) Apple App Review test account: always has Library access.
 insert into public.memberships (email, status) values ('appreview@primalroots.fit', 'active')
 on conflict (email) do update set status = 'active', updated_at = now();
+
+-- 19) Cover picture choice per exercise ('1' early, '2' middle, '3' late; empty = automatic).
+alter table public.exercise_library add column if not exists thumb text;

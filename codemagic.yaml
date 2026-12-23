@@ -25,7 +25,9 @@ workflows:
       - name: App icons and splash
         script: npx @capacitor/assets generate --ios
       - name: Sync
-        script: npx cap sync ios
+        script: |
+          sed -E -i '' "s/platform :ios, '[0-9.]+'/platform :ios, '15.0'/" ios/App/Podfile || true
+          npx cap sync ios
       - name: Build number and settings
         script: |
           sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/g" ios/App/App.xcodeproj/project.pbxproj
@@ -34,6 +36,7 @@ workflows:
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Primal Roots" ios/App/App/Info.plist || true
           for f in ios/App/App.xcodeproj/project.pbxproj ios/App/Pods/Pods.xcodeproj/project.pbxproj; do
             [ -f "$f" ] && sed -i '' "s/ENABLE_USER_SCRIPT_SANDBOXING = YES;/ENABLE_USER_SCRIPT_SANDBOXING = NO;/g" "$f"
+            [ -f "$f" ] && sed -E -i '' "s/IPHONEOS_DEPLOYMENT_TARGET = [0-9]+\.[0-9]+;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g" "$f"
           done
           true
       - name: Code signing

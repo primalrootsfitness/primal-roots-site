@@ -7,7 +7,7 @@
 
   var IS_NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   /* Membership: JOIN_URL is the website join page. PORTAL_URL is the Stripe customer portal login link (Stripe > Settings > Customer portal). */
-  var MEMBER = { joinUrl: 'https://www.primalroots.fit/join.html', portalUrl: '' };
+  var MEMBER = { joinUrl: 'https://www.primalroots.fit/join.html', portalUrl: 'https://billing.stripe.com/p/login/5kQ6oA3oD4Qq8ZV5LjaVa00' };
   var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' } });
   var root = document.getElementById('app');
 

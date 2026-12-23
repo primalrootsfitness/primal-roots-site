@@ -185,7 +185,7 @@
 
   /* ---------- client screens ---------- */
   function noClientScreen() {
-    return '<div class="empty" style="margin-top:20px"><h3>Almost there</h3><p>You are signed in as <b>' + esc(S.session.user.email) + '</b>, but your coach has not set up your account under this email yet.</p><p class="small">If you used a different email with Wade, sign out and use that one. Questions? Call or text ' + COACH.phone + '.</p><button class="btn ghost" data-act="signout">Sign out</button></div>';
+    return '<div class="empty" style="margin-top:20px"><h3>Almost there</h3><p>You are signed in as <b>' + esc(S.session.user.email) + '</b>, but your coach has not set up your account under this email yet.</p><p class="small">If you used a different email with Wade, sign out and use that one. Questions? Email ' + COACH.email + '.</p><button class="btn ghost" data-act="signout">Sign out</button></div>';
   }
   function todayWorkout() {
     var D = S.data; if (!D.workouts.length) return null;
@@ -786,7 +786,7 @@
   }
   function manageLine() {
     if (IS_NATIVE) return '<p class="muted small">Your membership is managed on the Primal Roots website.</p>';
-    return MEMBER.portalUrl ? '<a class="btn ghost block" href="' + esc(MEMBER.portalUrl) + '" target="_blank" rel="noopener">Manage or cancel membership</a>' : '<p class="muted small">To change or cancel your membership, text ' + COACH.phone + '.</p>';
+    return MEMBER.portalUrl ? '<a class="btn ghost block" href="' + esc(MEMBER.portalUrl) + '" target="_blank" rel="noopener">Manage or cancel membership</a>' : '<p class="muted small">To change or cancel your membership, email ' + COACH.email + '.</p>';
   }
   function memberMe() {
     var ms = memberStatus();
@@ -802,14 +802,14 @@
       '<p>You are signed in as <b>' + email + '</b>, and there is no active Primal Roots membership on this email.</p>' +
       (IS_NATIVE ? '<p class="small">Memberships are managed on the Primal Roots website. If you already joined, sign in with the email you used at checkout.</p>'
         : '<a class="btn block" href="' + MEMBER.joinUrl + '">Join the library</a><p class="small">Already joined? Make sure you signed in with the same email you used at checkout. It can take a minute to unlock.</p>') +
-      '<p class="small">In-person client? ' + COACH.name + ' sets up your account under the email you gave him. Questions? Text ' + COACH.phone + '.</p>' +
+      '<p class="small">In-person client? ' + COACH.name + ' sets up your account under the email you gave him. Questions? Email ' + COACH.email + '.</p>' +
       '<button class="btn ghost block" data-act="recheck">Check again</button><button class="btn ghost block" data-act="signout">Sign out</button></div>' + deleteCard();
   }
   function deleteCard() {
     if (!S.confirmDel) return '<p class="small" style="text-align:center;margin-top:18px"><button class="linkbtn" data-act="delacct">Delete my account</button></p>';
     var ms = memberStatus();
     return '<div class="card" style="border-color:#A4471E"><p class="label">Delete account</p><p>This permanently deletes your login and saved exercises. It can\'t be undone.</p>' +
-      (ms && ms.active ? '<p class="small"><b>Cancel your membership first</b> so you aren\'t billed again. ' + (IS_NATIVE ? 'Memberships are managed on the Primal Roots website.' : (MEMBER.portalUrl ? '<a href="' + esc(MEMBER.portalUrl) + '" target="_blank" rel="noopener">Manage membership</a>.' : 'Text ' + COACH.phone + ' to cancel.')) + '</p>' : '') +
+      (ms && ms.active ? '<p class="small"><b>Cancel your membership first</b> so you aren\'t billed again. ' + (IS_NATIVE ? 'Memberships are managed on the Primal Roots website.' : (MEMBER.portalUrl ? '<a href="' + esc(MEMBER.portalUrl) + '" target="_blank" rel="noopener">Manage membership</a>.' : 'Email ' + COACH.email + ' to cancel.')) + '</p>' : '') +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn ghost" data-act="delcancel">Keep it</button><button class="btn" style="background:#A4471E;border-color:#A4471E" data-act="delconfirm">Delete forever</button></div></div>';
   }
 
@@ -1151,7 +1151,7 @@
         : '<form class="form" id="loginform"><div class="fld"><label for="em">Email</label><input id="em" type="email" autocomplete="email" required placeholder="you@example.com"></div><p class="err" id="lerr" hidden></p><button class="btn block" type="submit">Send sign-in code</button></form>' +
         (S.pwMode ? '<form class="form" id="pwform"><div class="fld"><label for="pem">Email</label><input id="pem" type="email" autocomplete="email" required></div><div class="fld"><label for="ppw">Password</label><input id="ppw" type="password" autocomplete="current-password" required></div><p class="err" id="perr" hidden></p><button class="btn ghost block" type="submit">Sign in with password</button></form>'
           : '<p class="small" style="text-align:center;margin:0"><button class="linkbtn" data-act="pwmode">Sign in with a password instead</button></p>')) +
-      (IS_NATIVE ? '<p class="muted small">Sign in with the email you used to join. Questions? Text ' + COACH.phone + '.</p></div>' : '<p class="muted small">Not a member yet? <a href="' + MEMBER.joinUrl + '">Join the Primal Roots library</a> or <a href="/book.html">book a free intro session</a>. Questions? Call or text ' + COACH.phone + '.</p></div>');
+      (IS_NATIVE ? '<p class="muted small">Sign in with the email you used to join. Questions? Email ' + COACH.email + '.</p></div>' : '<p class="muted small">Not a member yet? <a href="' + MEMBER.joinUrl + '">Join the Primal Roots library</a> or <a href="/book.html">book a free intro session</a>. Questions? Call or text ' + COACH.phone + '.</p></div>');
   }
   function title() {
     if (S.role !== 'coach' || S.asMember) { if (S.sub === 'ex') return 'Exercise'; if (S.sub === 'art') return 'Learn'; if (S.sub === 'fam') return 'Exercise'; if (S.asMember || !S.data.client) return (S.access || S.asMember) ? { library: 'Library', learn: 'Learn', saved: 'Saved', me: 'Account' }[S.tab] || 'Primal Roots' : 'Primal Roots'; if (S.sub === 'workout') return 'Workout'; if (S.sub === 'checkin') return 'Check-in'; if (S.sub === 'addfood') return 'Food log';

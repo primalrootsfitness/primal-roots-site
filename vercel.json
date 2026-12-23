@@ -1,5 +1,19 @@
 {
   "redirects": [
-    { "source": "/app", "destination": "/app/", "permanent": true }
+    {
+      "source": "/app",
+      "destination": "/app/",
+      "permanent": true
+    },
+    {
+      "source": "/library",
+      "destination": "/join.html",
+      "permanent": false
+    },
+    {
+      "source": "/join",
+      "destination": "/join.html",
+      "permanent": false
+    }
   ]
 }

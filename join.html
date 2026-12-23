@@ -18,7 +18,7 @@
 <body>
 <header><div class="wrap">
 <a class="mark" href="index.html"><svg viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#15130F" stroke-linecap="round" stroke-linejoin="round"><circle cx="100" cy="100" r="92" stroke-width="10"/><g transform="translate(100 104) scale(0.62) translate(-105 -120)" stroke-width="12"><path d="M60 40 C60 64 58 80 52 94 C44 104 40 112 44 120 H158 C168 120 170 110 162 106 C140 100 118 92 102 82 C92 76 86 64 84 50 V40"/></g><path d="M34 104 H166" stroke="#A4471E" stroke-width="7"/><g transform="translate(100 104) scale(0.58) translate(-100 -82)" stroke-width="13"><path d="M100 82 V180"/><path d="M100 96 C86 112 66 120 44 126"/><path d="M100 96 C114 112 134 120 156 126"/><path d="M100 124 C88 140 72 150 56 162"/><path d="M100 124 C112 140 128 150 144 162"/></g></g></svg>Primal Roots</a>
-<nav aria-label="Main"><a href="index.html">Home</a><a href="training.html">Training</a><a href="pricing.html">Pricing</a><a href="about.html">About</a><a href="app/">Client login</a><a class="btn" href="book.html">Book intro</a></nav>
+<nav aria-label="Main"><a href="index.html">Home</a><a href="training.html">Training</a><a href="pricing.html">Pricing</a><a href="about.html">About</a><a href="join.html" aria-current="page">The App</a><a href="app/">Log in</a><a class="btn" href="book.html">Book intro</a></nav>
 </div></header>
 <main>
 <section class="intro"><div class="wrap"><p class="label">Primal Roots Library</p><h1>Train like an athlete. From anywhere.</h1>
@@ -33,7 +33,7 @@
 </ul>
 <p class="deal">Video demo, sets, reps and coaching cues for every exercise, organized by goal and level so you always know where to start. Plus short Learn reads on fascia and the lines.</p>
 <div class="total"><span class="what">Per month</span><span class="amt">$15</span></div>
-<a class="btn" id="joinbtn" href="sms:+15417038179">Join now</a>
+<a class="btn" id="joinbtn" href="mailto:wade@primalroots.fit?subject=Primal%20Roots%20Library">Join now</a>
 <p class="note" style="margin-top:10px">Cancel anytime. Billed monthly until you cancel.</p></article>
 <article class="tier"><span class="tag">Coming soon</span><h3>Structured</h3><p class="sub">A plan built for you.</p><p class="deal">Take a quick quiz and get a program picked for your goal and level, with exactly what to do each day.</p><div class="total"><span class="what">Per month</span><span class="amt">$29</span></div></article>
 </div>
@@ -42,7 +42,7 @@
 <h2>How it works</h2>
 <ol class="steps">
 <li><div><b>Join</b><p>Check out securely with Stripe. Use the email you want to sign in with.</p></div></li>
-<li><div><b>Sign in</b><p>Open the app at primalroots.fit/app, enter that email and type in the code we send you. No password needed. On iPhone, tap Share, then Add to Home Screen.</p></div></li>
+<li><div><b>Sign in</b><p>Open the app at primalroots.fit/app, enter that email and type in the code we send you. No password needed. Works on any phone or computer, and the iPhone app is coming to the App Store soon.</p></div></li>
 <li><div><b>Train</b><p>Pick a goal, start with the Foundation moves, watch the demo and follow the cues. Save the ones you love.</p></div></li>
 </ol>
 <h2 style="margin-top:36px">Questions</h2>
@@ -50,7 +50,7 @@
 <p style="margin:0 0 16px"><b>How do I cancel?</b> Anytime, in a couple of taps with the <span id="manage">manage link</span>. You keep access until the end of the month you paid for.</p>
 <p style="margin:0 0 16px"><b>I train with Wade in person.</b> The library is included with your coaching plan. Just sign in with the email Wade has on file.</p>
 <p style="margin:0 0 16px"><b>Is this right for me?</b> The library is general fitness information, not medical advice. If you have pain, an injury or a medical condition, check with your healthcare provider first and stop any exercise that hurts.</p>
-<p class="note">Questions? Call or text 541-703-8179. By joining you agree to the <a href="terms.html#membership">membership terms</a>.</p>
+<p class="note">Questions? Email <a href="mailto:wade@primalroots.fit">wade@primalroots.fit</a>. By joining you agree to the <a href="terms.html#membership">membership terms</a>.</p>
 </div></section>
 <script>
 /* Paste the Stripe Payment Link and the Stripe customer portal link here. */
@@ -58,7 +58,7 @@ var STRIPE_PAYMENT_LINK = '';
 var STRIPE_PORTAL_LINK = '';
 (function () {
   var j = document.getElementById('joinbtn');
-  if (STRIPE_PAYMENT_LINK) j.href = STRIPE_PAYMENT_LINK; else { j.textContent = 'Opening soon: text Wade'; }
+  if (STRIPE_PAYMENT_LINK) j.href = STRIPE_PAYMENT_LINK; else { j.textContent = 'Opening soon: email to get on the list'; }
   if (STRIPE_PORTAL_LINK) document.getElementById('manage').innerHTML = '<a href="' + STRIPE_PORTAL_LINK + '">manage link</a>';
   if (/[?&]welcome=1/.test(location.search)) document.getElementById('welcome').hidden = false;
 })();
@@ -66,8 +66,8 @@ var STRIPE_PORTAL_LINK = '';
 </main>
 <footer><div class="wrap">
 <span class="fm"><svg viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#15130F" stroke-linecap="round" stroke-linejoin="round"><circle cx="100" cy="100" r="92" stroke-width="10"/><g transform="translate(100 104) scale(0.62) translate(-105 -120)" stroke-width="12"><path d="M60 40 C60 64 58 80 52 94 C44 104 40 112 44 120 H158 C168 120 170 110 162 106 C140 100 118 92 102 82 C92 76 86 64 84 50 V40"/></g><path d="M34 104 H166" stroke="#A4471E" stroke-width="7"/><g transform="translate(100 104) scale(0.58) translate(-100 -82)" stroke-width="13"><path d="M100 82 V180"/><path d="M100 96 C86 112 66 120 44 126"/><path d="M100 96 C114 112 134 120 156 126"/><path d="M100 124 C88 140 72 150 56 162"/><path d="M100 124 C112 140 128 150 144 162"/></g></g></svg>© 2026 Primal Roots Fitness · Bend, Oregon</span>
-<nav aria-label="Footer"><a href="index.html">Home</a><a href="training.html">Training</a><a href="pricing.html">Pricing</a><a href="about.html">About</a><a href="book.html">Book</a><a href="terms.html">Terms of Service</a><a href="privacy.html">Privacy Policy</a></nav>
-<p class="sms"><a href="sms:+15417038179">(541) 703-8179</a><br>By contacting us via SMS with your mobile number, you consent to receive customer care text messages from PRIMAL ROOTS FITNESS. Msg&amp;Data rates may apply. Message frequency varies. Text HELP for help. Reply "STOP" at any time to opt out. See our <a href="privacy.html">Privacy Policy</a> and our <a href="terms.html">Terms of Service</a>.</p>
+<nav aria-label="Footer"><a href="index.html">Home</a><a href="join.html">The App</a><a href="training.html">Training</a><a href="pricing.html">Pricing</a><a href="about.html">About</a><a href="book.html">Book</a><a href="terms.html">Terms of Service</a><a href="privacy.html">Privacy Policy</a></nav>
+<p class="sms">Questions? <a href="mailto:wade@primalroots.fit">wade@primalroots.fit</a></p>
 <p>Coaching is not medical care. Clients complete a health screen before training, and anyone with pain, injury or a medical condition should get clearance from their healthcare provider.</p>
 </div></footer>
 <script src="app.js"></script>

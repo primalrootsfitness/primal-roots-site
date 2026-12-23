@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin-when-cross-origin"><title>Primal Roots video</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style></head>
+<body><script>
+/* Plays a YouTube video for the Primal Roots iPhone app. YouTube refuses to play
+   inside the app directly (error 153: no website address), so the app loads this page. */
+(function () {
+  var q = new URLSearchParams(location.search), id = (q.get('v') || '').replace(/[^\w-]/g, '').slice(0, 11);
+  if (id.length !== 11) return;
+  var cover = q.get('c') === '1', f = document.createElement('iframe');
+  f.src = 'https://www.youtube-nocookie.com/embed/' + id + (cover
+    ? '?autoplay=1&mute=1&loop=1&playlist=' + id + '&controls=0&playsinline=1&modestbranding=1&rel=0&disablekb=1&fs=0&iv_load_policy=3'
+    : '?rel=0&modestbranding=1&playsinline=1');
+  f.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media';
+  f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin'; f.title = 'Exercise demo';
+  document.body.appendChild(f);
+})();
+</script></body></html>

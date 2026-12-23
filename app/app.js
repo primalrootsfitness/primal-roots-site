@@ -611,17 +611,17 @@
 
   /* ---------- member library (members + in-person clients) ---------- */
   function safeUrl(u) { return /^https?:\/\//i.test(String(u || '')) ? u : ''; }
-  function vframe(src) { return '<div class="vid"><iframe src="' + esc(src) + '" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen loading="lazy" title="Exercise demo"></iframe></div>'; }
+  function vframe(src) { return '<div class="vid"><iframe referrerpolicy="strict-origin-when-cross-origin" src="' + esc(src) + '" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen loading="lazy" title="Exercise demo"></iframe></div>'; }
   function videoEmbed(url) {
     url = safeUrl(url); var m;
     if (!url) return '<div class="vid none"><span>Video coming soon</span></div>';
-    if ((m = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/))) return vframe('https://www.youtube-nocookie.com/embed/' + m[1] + '?rel=0&modestbranding=1&playsinline=1');
+    if ((m = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/))) return vframe(IS_NATIVE ? 'https://www.primalroots.fit/yt.html?v=' + m[1] : 'https://www.youtube-nocookie.com/embed/' + m[1] + '?rel=0&modestbranding=1&playsinline=1');
     if ((m = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/))) return vframe('https://drive.google.com/file/d/' + m[1] + '/preview');
     if (/(iframe|player)\.mediadelivery\.net\/(embed|play)\//.test(url)) return vframe(url.replace('/play/', '/embed/'));
     if (/\.(mp4|mov|m4v|webm)(\?|#|$)/i.test(url)) return '<div class="vid"><video src="' + esc(url) + '" controls playsinline preload="metadata"></video></div>';
     return '<a class="btn ghost block" href="' + esc(url) + '" target="_blank" rel="noopener">Watch the demo</a>';
   }
-  function ytThumb(u) { var id = ytId(u); if (id) return 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg'; var m = String(u || '').match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/); return m ? 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w240' : ''; }
+  function ytThumb(u, big) { var id = ytId(u); if (id) return 'https://i.ytimg.com/vi/' + id + (big ? '/maxresdefault.jpg' : '/hqdefault.jpg'); var m = String(u || '').match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/); return m ? 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w240' : ''; }
   function libRow(e) {
     var th = ytThumb(e.video_url);
     return '<button class="li tap mrow" data-act="openex" data-id="' + esc(e.id) + '">' +
@@ -652,8 +652,8 @@
         var el = en.target, id = el.dataset.yt;
         if (en.isIntersecting && !el.firstChild) {
           var f = document.createElement('iframe');
-          f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&mute=1&loop=1&playlist=' + id + '&controls=0&playsinline=1&modestbranding=1&rel=0&disablekb=1&fs=0&iv_load_policy=3';
-          f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.setAttribute('tabindex', '-1'); f.setAttribute('aria-hidden', 'true'); f.title = '';
+          f.src = IS_NATIVE ? 'https://www.primalroots.fit/yt.html?c=1&v=' + id : 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&mute=1&loop=1&playlist=' + id + '&controls=0&playsinline=1&modestbranding=1&rel=0&disablekb=1&fs=0&iv_load_policy=3';
+          f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.referrerPolicy = 'strict-origin-when-cross-origin'; f.setAttribute('tabindex', '-1'); f.setAttribute('aria-hidden', 'true'); f.title = '';
           el.appendChild(f);
         } else if (!en.isIntersecting && el.firstChild) { el.innerHTML = ''; }
       });
@@ -670,10 +670,10 @@
       '<div class="vtxt"><span class="vcount">' + n + ' exercise' + (n === 1 ? '' : 's') + '</span><b>' + esc(g.name) + '</b><span class="vblurb">' + esc(g.blurb) + '</span></div></' + (tag || 'button') + '>';
   }
   function famCard(f) {
-    var e = f.items[0], th = ytThumb(e.video_url), many = f.items.length > 1;
+    var e = f.items[0], th = ytThumb(e.video_url, true), many = f.items.length > 1;
     var lv = many ? LEVELS.filter(function (l) { return f.items.some(function (x) { return (x.level || 'Build') === l; }); }) : [e.level || 'Build'];
     return '<button class="fcard" data-act="' + (many ? 'mfam' : 'openex') + '" data-id="' + esc(many ? f.key : e.id) + '">' +
-      '<span class="fthumb">' + (th ? '<img src="' + esc(th) + '" alt="" loading="lazy">' : '') + (many ? '<i>' + f.items.length + ' variations</i>' : '') + '</span>' +
+      '<span class="fthumb">' + (th ? '<img src="' + esc(th) + '" alt="" loading="lazy" onload="if(this.naturalWidth<=120&&this.src.indexOf(\'maxres\')>-1)this.src=this.src.replace(\'maxresdefault\',\'hqdefault\')" onerror="this.onerror=null;this.src=this.src.replace(\'maxresdefault\',\'hqdefault\')">' : '') + (many ? '<i>' + f.items.length + ' variations</i>' : '') + '</span>' +
       '<b>' + esc(f.name) + '</b><span class="flvl">' + esc(lv.length > 1 ? lv[0] + ' to ' + lv[lv.length - 1] : lv[0]) + '</span></button>';
   }
   function famRow(f) {

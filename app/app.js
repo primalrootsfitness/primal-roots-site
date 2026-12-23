@@ -777,7 +777,7 @@
   }
   function learnList() {
     var arts = (S.data.learn || []).filter(function (a) { return !a.hidden; });
-    return '<div class="mhero"><p class="label">Learn</p><h2>Why we train this way</h2><p class="muted">Short reads on fascia, the lines in your cues, and how it all connects.</p></div>' +
+    return '<div class="mhero"><p class="label">Learn</p><h2>Why we train this way</h2><p class="muted">Short reads on how fascia connects your body and why we train this way.</p></div>' +
       (arts.length ? '<div class="arts">' + arts.map(function (a, i) {
         return '<button class="art" data-act="openart" data-id="' + esc(a.id) + '"><span class="artn">' + String(i + 1).padStart(2, '0') + '</span><span class="artt"><b>' + esc(a.title) + '</b>' + (a.blurb ? '<span>' + esc(a.blurb) + '</span>' : '') + '</span><span class="arta" aria-hidden="true">→</span></button>';
       }).join('') + '</div>' : '<div class="empty"><h3>Coming soon</h3><p class="small">New reads are on the way.</p></div>');

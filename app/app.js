@@ -673,19 +673,21 @@
       ents.forEach(function (en) {
         var el = en.target, id = el.dataset.yt;
         if (en.isIntersecting && !el.querySelector('iframe')) {
+          /* The cover stays a dark card until the video is truly playing (yt.html tells us), so no frozen frame or play button shows. */
           var f = document.createElement('iframe');
-          f.src = IS_NATIVE ? 'https://www.primalroots.fit/yt.html?c=1&v=' + id : 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&mute=1&loop=1&playlist=' + id + '&controls=0&playsinline=1&modestbranding=1&rel=0&disablekb=1&fs=0&iv_load_policy=3';
+          f.src = 'https://www.primalroots.fit/yt.html?c=1&v=' + id;
           f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.referrerPolicy = 'strict-origin-when-cross-origin'; f.setAttribute('tabindex', '-1'); f.setAttribute('aria-hidden', 'true'); f.title = '';
-          /* Keep the video invisible while YouTube flashes its play buttons, show the still image meanwhile. */
-          f.style.opacity = '0'; f.style.transition = 'opacity .6s';
-          if (!el.querySelector('img')) el.insertAdjacentHTML('afterbegin', thumbImg({ video_url: 'https://youtu.be/' + id }, true));
+          f.dataset.v = id; f.style.opacity = '0'; f.style.transition = 'opacity .8s';
           el.appendChild(f);
-          setTimeout(function () { f.style.opacity = '1'; }, 4500);
         } else if (!en.isIntersecting && el.querySelector('iframe')) { el.querySelector('iframe').remove(); }
       });
     }, { threshold: 0.2 });
     els.forEach(function (el) { covObs.observe(el); });
   }
+  window.addEventListener('message', function (ev) {
+    var m = ev.data; if (!m || m.prCover !== 'playing' || !/primalroots\.fit$/.test(String(ev.origin).replace(/^https?:\/\//, ''))) return;
+    var fs = document.querySelectorAll('.vbg iframe'); for (var i = 0; i < fs.length; i++) if (fs[i].dataset.v === m.v && fs[i].contentWindow === ev.source) fs[i].style.opacity = '1';
+  });
   function goalCover(g, lib) {
     var pick = lib.find(function (e) { return inRow(e, g, 'Start here') && ytId(e.video_url); }) || lib.find(function (e) { return inGoal(e, g) && ytId(e.video_url); });
     return pick ? ytId(pick.video_url) : '';

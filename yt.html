@@ -1,19 +1,33 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <meta name="referrer" content="strict-origin-when-cross-origin"><title>Primal Roots video</title>
-<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style></head>
-<body><script>
-/* Plays a YouTube video for the Primal Roots iPhone app. YouTube refuses to play
-   inside the app directly (error 153: no website address), so the app loads this page. */
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe,#p{position:absolute;inset:0;width:100%;height:100%;border:0}</style></head>
+<body><div id="p"></div><script>
+/* Plays a YouTube video for the Primal Roots app (YouTube refuses to play inside the iPhone app directly).
+   Cover mode (c=1): muted looping background video. Tells the app once it is really playing, so the app
+   only shows it then, after YouTube's start-up buttons are gone. */
 (function () {
   var q = new URLSearchParams(location.search), id = (q.get('v') || '').replace(/[^\w-]/g, '').slice(0, 11);
   if (id.length !== 11) return;
-  var cover = q.get('c') === '1', f = document.createElement('iframe');
-  f.src = 'https://www.youtube-nocookie.com/embed/' + id + (cover
-    ? '?autoplay=1&mute=1&loop=1&playlist=' + id + '&controls=0&playsinline=1&modestbranding=1&rel=0&disablekb=1&fs=0&iv_load_policy=3'
-    : '?rel=0&modestbranding=1&playsinline=1');
-  f.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media';
-  f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin'; f.title = 'Exercise demo';
-  document.body.appendChild(f);
+  if (q.get('c') !== '1') {
+    var f = document.createElement('iframe');
+    f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?rel=0&modestbranding=1&playsinline=1';
+    f.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media'; f.allowFullscreen = true;
+    f.referrerPolicy = 'strict-origin-when-cross-origin'; f.title = 'Exercise demo';
+    document.getElementById('p').replaceWith(f); return;
+  }
+  var told = false;
+  function tell() { if (told) return; told = true; setTimeout(function () { try { parent.postMessage({ prCover: 'playing', v: id }, '*'); } catch (x) {} }, 1800); }
+  window.onYouTubeIframeAPIReady = function () {
+    new YT.Player('p', {
+      host: 'https://www.youtube-nocookie.com', videoId: id,
+      playerVars: { autoplay: 1, mute: 1, loop: 1, playlist: id, controls: 0, playsinline: 1, modestbranding: 1, rel: 0, disablekb: 1, fs: 0, iv_load_policy: 3, origin: location.origin },
+      events: {
+        onReady: function (e) { e.target.mute(); e.target.playVideo(); },
+        onStateChange: function (e) { if (e.data === 1) tell(); }
+      }
+    });
+  };
+  var s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
 })();
 </script></body></html>

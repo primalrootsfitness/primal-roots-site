@@ -389,3 +389,99 @@ alter table public.exercise_library add column if not exists thumb text;
 update public.exercise_library
 set places = (select coalesce(array_agg(distinct x), '{}') from unnest(array_replace(array_replace(places, 'Power::Rotations', 'Power::Core & Rotation'), 'Power::Core', 'Power::Core & Rotation')) as x)
 where places && array['Power::Rotations', 'Power::Core'];
+
+-- 21) Learn articles rewritten with the science (mechanotransduction, collagen matrix, tensegrity, sensory role), and the library guide updated to the goal rows.
+update public.learn_articles set body = $b$
+Fascia is the connective tissue that wraps and links everything in your body. It's a three-dimensional collagen matrix: a continuous web running from head to toe, around and through every muscle, bone, nerve and organ.
+
+## What it's made of
+Mostly three things: collagen fibers for strength, water, and hyaluronic acid, a slippery gel that lets layers glide over each other. When those three are in balance, your tissue is strong, smooth and springy.
+
+## Tensegrity: how the web holds you up
+Your body works less like a stack of blocks and more like a tent. Bones are the poles, and fascia is the tension network that holds them in place and spreads force across the whole structure. This is called tensegrity. It's why force at your foot travels all the way up to your hip and opposite shoulder, and why a stiff ankle can show up as a tight hip.
+
+## Your biggest sensory organ
+Fascia is packed with nerve endings. Some researchers estimate it has around six times more sensory receptors than your muscles, which makes it one of the richest sensory organs in your body. It's a big part of proprioception: your sense of where your body is and how it's moving. Better fascia means better balance, coordination and control.
+
+## Fascia molds to how you load it
+Your cells feel mechanical tension and respond to it. This is called mechanotransduction. Cells in your fascia called fibroblasts (and myofibroblasts, which can even contract a little) sense the pull and pressure from training, then lay down and reorganize collagen to match. Proper mechanical stimulation molds fascia to be strong and springy. Sitting still all day molds it too, just stiff and stuck.
+
+## How we train it
+- Move in lots of directions, not just forward and back
+- Bounce, swing and flow to build springiness
+- Load long lines of the body, not just single muscles
+- Stay consistent. Collagen remodels slower than muscle, so think months, not days.
+$b$ where title = 'What is fascia, and why it matters';
+
+update public.learn_articles set body = $b$
+Your feet are the first thing to touch the ground in almost everything you do. If they're weak or stiff, everything above them has to work harder to make up for it.
+
+## Barefoot work trains the base
+Training barefoot gives your feet the mechanical stimulation that shoes take away. It loads the plantar fascia (the thick band under your arch) and the tendon of your anterior tibialis (the muscle on the front of your shin that lifts and controls your arch). Through mechanotransduction, that tissue adapts and gets stronger and springier.
+
+## The upchain effect
+The bottom of your foot links up through your calf and hamstring into your glutes (the superficial back line). When your foot grips and stays stable, especially through the big toe, your glutes can fire the way they're supposed to. When your foot collapses, your knees and low back often pick up the slack. A lot of low back tightness is your back compensating for work your glutes should be doing. Fix the foot, wake up the glutes, and the low back can stop overworking.
+
+## Why it matters
+- Better balance and landing mechanics
+- A stronger, cleaner hip hinge
+- More power when you jump, sprint and lift
+- Less work dumped onto your knees and low back
+
+## How we train it
+- Foot strength work like toe yoga, short-foot holds and barefoot drills
+- Heel raises that finish with a glute squeeze
+- Single-leg hinges on a slant board, gripping the floor the whole time
+$b$ where title = 'The foot-to-glute connection';
+
+update public.learn_articles set body = $b$
+Fascia is built from collagen, water and hyaluronic acid. The water and hyaluronic acid are what let your tissue glide and spring back. When fascia dries out or sits in one position all day, it gets stiff and tacky, and layers that should slide start to stick.
+
+## Think of a sponge
+A dry sponge is stiff. Squeeze it and let it soak, and it gets soft and springy again. Loading and unloading your tissue through movement helps fluid move through it. Researchers are still learning exactly how this works, but moving often clearly helps you feel less stiff.
+
+## What helps
+- Drink water steadily through the day, not all at once
+- Get electrolytes from real food: salt, fruit, vegetables
+- Break up long sitting with a few minutes of flow
+- Use bouncing, swinging and rotation in your warm-ups
+- Sleep. That's when your body does most of its repair.
+$b$ where title = 'Hydrating your fascia';
+
+update public.learn_articles set body = $b$
+Tendons and fascia can stretch and snap back, storing energy and giving it back to you. It's free energy: the same idea as a kangaroo's bounce, and a big part of why good athletes look effortless.
+
+## Stiff, springy ankles vs. leaky ones
+Stiff, springy feet and ankles act like a loaded spring. They store energy when you land and release it on the next push, so you go faster and higher for less effort. Chronic ankle instability does the opposite: the ankle gives and wobbles, and that free energy leaks out instead of coming back to you. You end up working harder for less.
+
+## How tissue becomes springy
+Elastic tissue is built through mechanical tension. Quick, repeated loading tells your fascia and tendons (through mechanotransduction) to lay down collagen that is stiffer and more elastic.
+
+## Why it matters
+- Jump higher and run faster with less effort
+- Smoother, more efficient movement
+- Tissue that handles load better over time
+
+## How we train it
+- Pogos, bounces and low-level hops
+- Loose swings and arm circles
+- Quick, relaxed rhythms instead of slow, stiff grinding
+- Start small and build gradually. Springy tissue is built over weeks and months.
+$b$ where title = 'Elasticity: train to be springy';
+
+update public.learn_articles set body = $b$
+You don't need a perfect program to start. Here's a simple way to put a session together.
+
+## A simple session
+- Warm up: 2 or 3 moves from Move Better: Flow, Spine & Shoulders (5 minutes)
+- Feet: 1 move from Move Better: Feet & Foot-to-Glute
+- Main work: 3 or 4 moves from the goal you're training (Build Muscle, Power, Jump Higher or Get Faster)
+- Finish: 1 or 2 moves from Move Better: Hips & Low Back
+
+## Tips
+- New to it? Start with the Start here row in each goal
+- Save your favorites so they're one tap away
+- Start with the Foundation version of a move and build up
+- Quality over quantity. Smooth and controlled beats heavy and sloppy.
+- Listen to your body. Stop any exercise that causes pain, and check with a healthcare provider if you have an injury or condition.
+$b$ where title = 'How to use the library';

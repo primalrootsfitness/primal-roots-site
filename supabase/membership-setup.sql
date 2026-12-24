@@ -384,3 +384,8 @@ on conflict (email) do update set status = 'active', updated_at = now();
 
 -- 19) Cover picture choice per exercise ('1' early, '2' middle, '3' late; empty = automatic).
 alter table public.exercise_library add column if not exists thumb text;
+
+-- 20) Power: Rotations and Core rows merged into Core & Rotation.
+update public.exercise_library
+set places = (select coalesce(array_agg(distinct x), '{}') from unnest(array_replace(array_replace(places, 'Power::Rotations', 'Power::Core & Rotation'), 'Power::Core', 'Power::Core & Rotation')) as x)
+where places && array['Power::Rotations', 'Power::Core'];

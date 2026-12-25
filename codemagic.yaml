@@ -14,7 +14,7 @@ workflows:
         bundle_identifier: fit.primalroots.app
       node: 20
       cocoapods: default
-      xcode: latest
+      xcode: 26.6   # Xcode 27 SDK needs Capacitor 8.5+ (UIScene); 26.x builds run fine on iOS 27
     scripts:
       - name: Install packages
         script: npm install

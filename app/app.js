@@ -630,7 +630,14 @@
   }
   function thumbImg(e, big) {
     var ch = thumbChain(e, big); if (!ch.length) return '';
-    return '<img src="' + esc(ch[0]) + '" data-chain="' + esc(ch.slice(1).join('|')) + '" alt="" loading="lazy" onload="prImg(this)" onerror="prImgErr(this)">';
+    var cc = /^(top|bottom|whole)$/.test(String(e.crop || '')) ? ' class="c-' + e.crop + '"' : '';
+    return '<img' + cc + ' src="' + esc(ch[0]) + '" data-chain="' + esc(ch.slice(1).join('|')) + '" alt="" loading="lazy" onload="prImg(this)" onerror="prImgErr(this)">';
+  }
+  function cropPick(k) {
+    var cur = S[k] || '', opts = [['top', 'Top'], ['', 'Middle'], ['bottom', 'Bottom'], ['whole', 'Whole frame']];
+    return '<div class="fld"><label>Show which part</label><div class="cats wrap">' + opts.map(function (o) {
+      return '<button type="button" class="cat crp' + (cur === o[0] ? ' on' : '') + '" data-act="croppick" data-k="' + k + '" data-v="' + o[0] + '">' + o[1] + '</button>';
+    }).join('') + '</div><p class="small muted" style="margin:4px 0 0">If the card cuts off the move, pick the part to show, or Whole frame.</p></div>';
   }
   window.prImgErr = function (img) { var c = (img.getAttribute('data-chain') || '').split('|').filter(Boolean); if (!c.length) { img.onerror = null; return; } img.setAttribute('data-chain', c.slice(1).join('|')); img.src = c[0]; };
   window.prImg = function (img) { if (img.naturalWidth <= 120 && img.getAttribute('data-chain')) return window.prImgErr(img); img.classList.toggle('tall', img.naturalHeight > img.naturalWidth); };
@@ -947,7 +954,7 @@
     var e = (S.data.library || []).find(function (x) { return x.id === S.libEditId; }) || {};
     return (e.video_url ? videoEmbed(e.video_url) : '') + '<div><p class="label">' + (e.id ? 'Edit exercise' : 'New exercise') + (e.id && CATS.indexOf(e.category) < 0 ? ' · <span style="color:var(--rust)">Unsorted: pick a section</span>' : '') + '</p><h2>' + esc(e.name || 'New exercise') + '</h2></div><div class="form">' +
       '<div class="fld"><label for="lb_name">Name *</label><input id="lb_name" value="' + esc(e.name || '') + '"></div>' +
-      (function () { if (S.lfFor !== (e.id || 'new')) { S.lfFor = e.id || 'new'; S.lfSel = e.id ? placesOf(e).slice() : []; S.lfLvl = e.level || (e.id ? guessLevel(e) : 'Foundation'); S.lfThumb = e.thumb || ''; } return goalPick('lfSel') + lvlPick('lfLvl') + coverPick('lfThumb', e); })() +
+      (function () { if (S.lfFor !== (e.id || 'new')) { S.lfFor = e.id || 'new'; S.lfSel = e.id ? placesOf(e).slice() : []; S.lfLvl = e.level || (e.id ? guessLevel(e) : 'Foundation'); S.lfThumb = e.thumb || ''; S.lfCrop = e.crop || ''; } return goalPick('lfSel') + lvlPick('lfLvl') + coverPick('lfThumb', e) + cropPick('lfCrop'); })() +
       '<div class="fld"><label for="lb_eq">Equipment</label><input id="lb_eq" value="' + esc(e.equipment || '') + '" placeholder="Kettlebell"></div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div class="fld"><label for="lb_sets">Sets</label><input id="lb_sets" placeholder="3 or 1-3" value="' + esc(e.default_sets || 3) + '"></div><div class="fld"><label for="lb_reps">Reps</label><input id="lb_reps" value="' + esc(e.default_reps || '') + '" placeholder="10"></div><div class="fld"><label for="lb_load">Load</label><input id="lb_load" value="' + esc(e.default_load || '') + '" placeholder="16 kg"></div></div>' +
       '<div class="fld"><label for="lb_cues">Coaching cues</label><textarea id="lb_cues" rows="3">' + esc(e.cues || '') + '</textarea></div>' +
@@ -1018,12 +1025,12 @@
     if (!e && hist.length) return nav + '<div class="empty" style="margin-top:20px"><h3>' + (S.qsAll ? 'All ' + total + ' re-sorted' : 'All caught up') + '</h3><p>Tap Previous to go back and fix any you already did.</p>' + (S.qsAll ? '' : '') + '</div>';
     if (!e && S.qsAll) return '<div class="empty" style="margin-top:20px"><h3>All ' + total + ' re-sorted</h3><p>Every exercise is in at least one row. To fix one, use Previous or tap it in the Library list.</p><button class="btn ghost" data-act="qsrestart">Start over from the top</button></div>';
     if (!e) return '<div class="empty" style="margin-top:20px"><h3>All caught up</h3><p>Every exercise has been reviewed and published.' + (Object.keys(S.qsSkip || {}).length ? ' You skipped ' + Object.keys(S.qsSkip).length + '; they\'re still drafts.' : '') + '</p><button class="btn ghost" data-act="qsreset">Go through skipped ones</button></div>';
-    if (!S.qsSel || S.qsFor !== e.id) { S.qsFor = e.id; S.qsSel = placesOf(e).slice(); S.qsLvl = e.level || guessLevel(e); S.qsThumb = e.thumb || ''; }
+    if (!S.qsSel || S.qsFor !== e.id) { S.qsFor = e.id; S.qsSel = placesOf(e).slice(); S.qsLvl = e.level || guessLevel(e); S.qsThumb = e.thumb || ''; S.qsCrop = e.crop || ''; }
     return nav + videoEmbed(e.video_url) +
       '<div class="row"><p class="label">' + (S.qsBackId ? 'Editing one you already did' : S.qsAll ? left + ' left · ' + (S.data.library || []).filter(function (x) { return placesOf(x).length; }).length + ' done' + (Object.keys(S.qsSkip || {}).length ? ' · ' + Object.keys(S.qsSkip).length + ' skipped' : '') : left + ' left to review · ' + (total - left) + ' done') + '</p><button class="chip" data-act="qsskip" data-id="' + esc(e.id) + '">Skip</button></div>' +
       '<div class="form">' +
       '<div class="fld"><label for="qs_name">Name</label><input id="qs_name" value="' + esc(e.name) + '"></div>' +
-      goalPick('qsSel') + lvlPick('qsLvl') + coverPick('qsThumb', e) +
+      goalPick('qsSel') + lvlPick('qsLvl') + coverPick('qsThumb', e) + cropPick('qsCrop') +
       '<div class="fld"><label for="qs_eq">Equipment</label><input id="qs_eq" value="' + esc(e.equipment || '') + '" placeholder="None, Kettlebell…"></div>' +
       '<div class="fld"><label>Sets × reps</label><div class="qsecs">' + QS_PRESETS.map(function (p) { return '<button type="button" class="qsec small" data-act="qspre" data-s="' + p[0] + '" data-r="' + esc(p[1]) + '">' + p[0] + ' × ' + esc(p[1]) + '</button>'; }).join('') + '</div></div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div class="fld"><label for="qs_sets">Sets</label><input id="qs_sets" placeholder="3 or 1-3" value="' + esc(e.default_sets || 3) + '"></div><div class="fld"><label for="qs_reps">Reps</label><input id="qs_reps" value="' + esc(e.default_reps || '') + '"></div><div class="fld"><label for="qs_load">Load</label><input id="qs_load" value="' + esc(e.default_load || '') + '" placeholder="Bodyweight"></div></div>' +
@@ -1382,6 +1389,7 @@
           return;
         }
         case 'qspre': { var se = document.getElementById('qs_sets'), re = document.getElementById('qs_reps'); if (se) se.value = d.s; if (re) re.value = d.r; return; }
+        case 'croppick': { S[d.k] = d.v || ''; var crs = t.parentNode.querySelectorAll('.crp'); for (var cr = 0; cr < crs.length; cr++) crs[cr].classList.toggle('on', crs[cr] === t); return; }
         case 'thumbpick': { S[d.k] = d.v || ''; var cps = t.parentNode.querySelectorAll('.cp'); for (var ci = 0; ci < cps.length; ci++) cps[ci].classList.toggle('on', cps[ci] === t); return; }
         case 'qssave': {
           var qe = (D.library || []).find(function (x) { return String(x.id) === String(d.id); }) || {};
@@ -1389,7 +1397,7 @@
           if (!qsel.length) return toastLite('Tap at least one goal row.');
           var qrow = { name: val('qs_name') || qe.name, places: qsel, level: S.qsLvl || 'Build', family: null, category: qsel[0].split('::')[0], equipment: document.getElementById('qs_eq') ? (val('qs_eq') || null) : (qe.equipment || null), default_sets: val('qs_sets') || '3', default_reps: val('qs_reps') || null, default_load: val('qs_load') || null, cues: val('qs_cues') || null, hidden: false };
           if (document.getElementById('qs_focus') && (val('qs_focus') || qe.focus)) qrow.focus = val('qs_focus') || null;
-          if ((S.qsThumb || '') !== (qe.thumb || '')) qrow.thumb = S.qsThumb || null;
+          if ((S.qsThumb || '') !== (qe.thumb || '')) qrow.thumb = S.qsThumb || null; if ((S.qsCrop || '') !== (qe.crop || '')) qrow.crop = S.qsCrop || null;
           t.disabled = true; t.textContent = 'Saving…';
           var qsv = await q(sb.from('exercise_library').update(qrow).eq('id', d.id).select().single());
           D.library = D.library.map(function (x) { return x.id === qsv.id ? qsv : x; });
@@ -1647,7 +1655,7 @@
           var lrow = { name: val('lb_name'), places: S.lfSel.slice(), level: S.lfLvl || 'Build', family: null, category: S.lfSel[0].split('::')[0], equipment: val('lb_eq') || null, default_sets: val('lb_sets') || '3', default_reps: val('lb_reps') || null, default_load: val('lb_load') || null, cues: val('lb_cues') || null, video_url: val('lb_vid') || null };
           var hEl = document.getElementById('lb_hidden'), fEl = document.getElementById('lb_feat'), prevE = (D.library || []).find(function (x) { return x.id === d.id; }) || {};
           if (hEl && (hEl.checked || prevE.hidden)) lrow.hidden = hEl.checked;
-          if ((S.lfThumb || '') !== (prevE.thumb || '')) lrow.thumb = S.lfThumb || null;
+          if ((S.lfThumb || '') !== (prevE.thumb || '')) lrow.thumb = S.lfThumb || null; if ((S.lfCrop || '') !== (prevE.crop || '')) lrow.crop = S.lfCrop || null;
           if (fEl && (fEl.checked || prevE.featured)) lrow.featured = fEl.checked;
 
           if (!lrow.name) return toast('Give the exercise a name.');

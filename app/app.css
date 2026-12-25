@@ -292,3 +292,9 @@ body.mtheme .art{background:#14120E}
 .cp i{font-style:normal}
 
 .vbg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+
+/* Per-exercise crop: which part of the picture a card shows */
+.fthumb img.c-top,.mthumb img.c-top,.rsimg img.c-top{object-position:50% 0;transform-origin:50% 0}
+.fthumb img.c-bottom,.mthumb img.c-bottom,.rsimg img.c-bottom{object-position:50% 100%;transform-origin:50% 100%}
+.fthumb img.c-whole.tall,.mthumb img.c-whole.tall,.rsimg img.c-whole.tall{object-fit:contain;background:#0c0c0a}
+.fthumb img.c-whole:not(.tall),.mthumb img.c-whole:not(.tall),.rsimg img.c-whole:not(.tall){transform:scale(1.3)}

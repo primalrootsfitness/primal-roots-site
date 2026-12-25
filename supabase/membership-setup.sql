@@ -485,3 +485,6 @@ You don't need a perfect program to start. Here's a simple way to put a session 
 - Quality over quantity. Smooth and controlled beats heavy and sloppy.
 - Listen to your body. Stop any exercise that causes pain, and check with a healthcare provider if you have an injury or condition.
 $b$ where title = 'How to use the library';
+
+-- 22) Which part of the cover picture a card shows: top, bottom, whole (empty = middle).
+alter table public.exercise_library add column if not exists crop text;

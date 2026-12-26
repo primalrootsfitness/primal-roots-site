@@ -630,15 +630,22 @@
   }
   function thumbImg(e, big) {
     var ch = thumbChain(e, big); if (!ch.length) return '';
-    var cc = /^(top|bottom|whole)$/.test(String(e.crop || '')) ? ' class="c-' + e.crop + '"' : '';
+    var cc = cropCls(e.crop); cc = cc ? ' class="' + cc + '"' : '';
     return '<img' + cc + ' src="' + esc(ch[0]) + '" data-chain="' + esc(ch.slice(1).join('|')) + '" alt="" loading="lazy" onload="prImg(this)" onerror="prImgErr(this)">';
   }
-  function cropPick(k) {
-    var cur = S[k] || '', opts = [['top', 'Top'], ['', 'Middle'], ['bottom', 'Bottom'], ['whole', 'Whole frame']];
-    return '<div class="fld"><label>Show which part</label><div class="cats wrap">' + opts.map(function (o) {
-      return '<button type="button" class="cat crp' + (cur === o[0] ? ' on' : '') + '" data-act="croppick" data-k="' + k + '" data-v="' + o[0] + '">' + o[1] + '</button>';
-    }).join('') + '</div><p class="small muted" style="margin:4px 0 0">If the card cuts off the move, pick the part to show, or Whole frame.</p></div>';
+  function cropTok(c) { return String(c || '').split(/\s+/).filter(function (t) { return /^(left|right|top|bottom|whole)$/.test(t); }); }
+  function cropCls(c) { return cropTok(c).map(function (t) { return 'c-' + t; }).join(' '); }
+  function cropSet(c, axis, v) {
+    var t = cropTok(c).filter(function (x) { return axis === 'x' ? !/^(left|right)$/.test(x) : !/^(top|bottom|whole)$/.test(x); });
+    if (v) t.push(v); return t.join(' ');
   }
+  function cropRows(cur, act, extra) {
+    var tk = cropTok(cur), x = tk.filter(function (t) { return t === 'left' || t === 'right'; })[0] || '', y = tk.filter(function (t) { return /^(top|bottom|whole)$/.test(t); })[0] || '';
+    var b = function (axis, v, label, on) { return '<button type="button" class="cat crp' + (on ? ' on' : '') + '" data-act="' + act + '" data-axis="' + axis + '" data-v="' + v + '"' + (extra || '') + '>' + label + '</button>'; };
+    return '<div class="fld"><label>Where you are in the picture</label><div class="cats wrap">' + b('x', 'left', 'Left', x === 'left') + b('x', '', 'Center', !x) + b('x', 'right', 'Right', x === 'right') + '</div><p class="small muted" style="margin:4px 0 0">Off to one side? Pick that side to slide you toward the middle. Add Whole frame below to center you fully.</p></div>' +
+      '<div class="fld"><label>Show which part</label><div class="cats wrap">' + b('y', 'top', 'Top', y === 'top') + b('y', '', 'Middle', !y) + b('y', 'bottom', 'Bottom', y === 'bottom') + b('y', 'whole', 'Whole frame', y === 'whole') + '</div><p class="small muted" style="margin:4px 0 0">Bottom for lunges and low moves, Whole frame to see everything.</p></div>';
+  }
+  function cropPick(k) { return cropRows(S[k] || '', 'croppick', ' data-k="' + k + '"'); }
   window.prImgErr = function (img) { var c = (img.getAttribute('data-chain') || '').split('|').filter(Boolean); if (!c.length) { img.onerror = null; return; } img.setAttribute('data-chain', c.slice(1).join('|')); img.src = c[0]; };
   window.prImg = function (img) { if (img.naturalWidth <= 120 && img.getAttribute('data-chain')) return window.prImgErr(img); img.classList.toggle('tall', img.naturalHeight > img.naturalWidth); };
   function coverPick(k, e) {
@@ -647,7 +654,7 @@
     var opts = [['', 'Auto'], ['1', 'Early'], ['2', 'Middle'], ['3', 'Late']];
     return '<div class="fld"><label>Cover picture</label><div class="covpick">' + opts.map(function (o) {
       var ch = o[0] ? [b + 'sd' + o[0] + '.jpg', b + 'hq' + o[0] + '.jpg'] : [b + 'oar2.jpg', b + 'hqdefault.jpg'];
-      return '<button type="button" class="cp' + (cur === o[0] ? ' on' : '') + '" data-act="thumbpick" data-k="' + k + '" data-v="' + o[0] + '"><span><img src="' + esc(ch[0]) + '" data-chain="' + esc(ch[1]) + '" alt="" loading="lazy" onload="prImg(this)" onerror="prImgErr(this)"></span><i>' + o[1] + '</i></button>';
+      return '<button type="button" class="cp' + (cur === o[0] ? ' on' : '') + '" data-act="thumbpick" data-k="' + k + '" data-v="' + o[0] + '"><span><img class="' + cropCls(S[k === 'qsThumb' ? 'qsCrop' : 'lfCrop']) + '" src="' + esc(ch[0]) + '" data-chain="' + esc(ch[1]) + '" alt="" loading="lazy" onload="prImg(this)" onerror="prImgErr(this)"></span><i>' + o[1] + '</i></button>';
     }).join('') + '</div><p class="small muted" style="margin:4px 0 0">Pick a frame that shows you doing the move.</p></div>';
   }
   function ytThumb(u, big) { var id = ytId(u); if (id) return 'https://i.ytimg.com/vi/' + id + (big ? '/maxresdefault.jpg' : '/hqdefault.jpg'); var m = String(u || '').match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/); return m ? 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w240' : ''; }
@@ -945,6 +952,7 @@
       '<div class="cats"><button class="chip' + (!f ? ' on' : '') + '" data-act="libcat" data-v="">All</button>' + GOAL_NAMES.map(function (c) { var n = lib.filter(function (e) { return inGoal(e, c); }).length; return n ? '<button class="chip' + (f === c ? ' on' : '') + '" data-act="libcat" data-v="' + esc(c) + '">' + esc(c) + ' ' + n + '</button>' : ''; }).join('') + '</div>' +
       '<div class="list">' + (list.length ? list.map(function (e) { return '<button class="li tap" data-act="editlib" data-id="' + e.id + '"><span><b>' + esc(e.name) + '</b>' + (e.hidden ? ' <span class="chip">Draft</span>' : '') +  (placesOf(e).length ? '' : ' <span class="chip" style="color:var(--rust);border-color:var(--rust)">No goal</span>') + '<br><span class="small muted">' + esc(e.category) + (e.equipment ? ' · ' + esc(e.equipment) : '') + ' · ' + (e.default_sets || '') + ' × ' + esc(e.default_reps || '') + '</span></span>' + (e.video_url ? '<span class="chip ok">Video</span>' : '<span class="chip">No video</span>') + '</button>'; }).join('') : '<p class="muted small" style="padding:12px 0">' + (lib.length ? 'No exercises match.' : 'Your library is empty. Run the library setup code in Supabase, or add exercises with + New.') + '</p>') + '</div>' +
       '<button class="btn ghost block" data-act="libimport">Import from spreadsheet</button>' +
+      '<button class="btn block" data-act="cvfix">Fix covers</button><p class="small muted" style="margin:-4px 0 6px">Go through every exercise picture fast and fix the ones that look off.</p>' +
       '<button class="btn block" data-act="rsopen">Sort by row</button><p class="small muted" style="margin:-4px 0 6px">Pick a row, then tap every exercise that belongs in it.</p>' +
       '<button class="btn ghost block" data-act="qsall">' + (function () { var L = S.data.library || [], n = L.filter(function (x) { return !placesOf(x).length; }).length; return n ? 'Continue sorting · ' + n + ' left' : 'All sorted ✓'; })() + '</button>' +
       '<button class="btn ghost block" data-go="learnedit">Edit Learn articles</button>' +
@@ -998,6 +1006,42 @@
     return '<div class="fld"><label for="' + id + '">Family <span class="muted small" style="font-weight:400">(groups variations into one card; leave blank if it stands alone)</span></label><input id="' + id + '" list="famlist" value="' + esc(val0 || '') + '" placeholder="e.g. Lunge holds"><datalist id="famlist">' + fams.map(function (f) { return '<option value="' + esc(f) + '">'; }).join('') + '</datalist></div>';
   }
   function initSel(e) { return (CATS.indexOf(e.category) > -1 ? [e.category] : []).concat((e.extra_sections || []).filter(function (z) { return CATS.indexOf(z) > -1 && z !== e.category; })); }
+  function cvOk() { try { return JSON.parse(localStorage.getItem('pr_cover_ok') || '{}') || {}; } catch (x) { return {}; } }
+  function cvList() {
+    var lib = S.data.library || [], ok = cvOk(), g = S.cvG || '', f = S.cvF || 'todo';
+    return lib.filter(function (e) { return ytId(e.video_url) && (!g || inGoal(e, g)) && (f === 'all' || !ok[e.id]); }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+  }
+  function coverFix() {
+    var lib = S.data.library || [], ok = cvOk(), list = cvList(), e = S.cvId && lib.find(function (x) { return x.id === S.cvId; });
+    var chip = function (act, v, label, on) { return '<button class="chip' + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + esc(v) + '" style="cursor:pointer">' + esc(label) + '</button>'; };
+    if (e) {
+      var id = ytId(e.video_url), b = 'https://i.ytimg.com/vi/' + id + '/', cur = String(e.thumb || ''), ids = S.cvList || [], i = ids.indexOf(e.id);
+      var frames = [['', 'Auto'], ['1', 'Early'], ['2', 'Middle'], ['3', 'Late']].map(function (o) {
+        var ch = o[0] ? [b + 'sd' + o[0] + '.jpg', b + 'hq' + o[0] + '.jpg'] : [b + 'oar2.jpg', b + 'hqdefault.jpg'];
+        return '<button type="button" class="cp' + (cur === o[0] ? ' on' : '') + '" data-act="cvframe" data-v="' + o[0] + '"><span><img class="' + cropCls(e.crop) + '" src="' + esc(ch[0]) + '" data-chain="' + esc(ch[1]) + '" alt="" onload="prImg(this)" onerror="prImgErr(this)"></span><i>' + o[1] + '</i></button>';
+      }).join('');
+      return '<div><p class="label">Fix covers' + (i > -1 ? ' · ' + (i + 1) + ' of ' + ids.length : '') + '</p><h2>' + esc(e.name) + '</h2><p class="small muted">Every tap saves right away. This is exactly how the card looks.</p></div>' +
+        '<div class="cvbig"><span class="fthumb">' + thumbImg(e, true) + '</span></div>' +
+        '<div class="fld"><label>Cover picture</label><div class="covpick">' + frames + '</div></div>' +
+        cropRows(e.crop || '', 'cvcrop') +
+        '<div class="row" style="gap:10px;margin-top:16px"><button class="btn ghost" data-act="cvprev"' + (i > 0 ? '' : ' disabled') + '>← Previous</button><button class="btn" data-act="cvgood" style="flex:1">Looks good · Next →</button></div>' +
+        '<button class="btn ghost block" data-act="cvgrid" style="margin-top:10px">Back to all covers</button>';
+    }
+    var nTodo = lib.filter(function (x) { return ytId(x.video_url) && !ok[x.id]; }).length;
+    return '<div><p class="label">Fix covers</p><h2>Tap any card that looks off</h2><p class="small muted">Cards show exactly how members see them. Fix the bad ones; tap “Looks good” to move through fast. Checked ones drop off the “To check” list.</p></div>' +
+      '<div class="cats wrap">' + chip('cvfil', 'todo', 'To check ' + nTodo, (S.cvF || 'todo') === 'todo') + chip('cvfil', 'all', 'All', S.cvF === 'all') + '</div>' +
+      '<div class="cats wrap">' + chip('cvgoal', '', 'Every goal', !S.cvG) + GOALS.map(function (x) { return chip('cvgoal', x.name, x.name, S.cvG === x.name); }).join('') + '</div>' +
+      (list.length ? '<button class="btn block" data-act="cvopen" data-id="' + list[0].id + '">Start with the first one →</button>' : '') +
+      '<div class="rsgrid">' + (list.length ? list.map(function (x) {
+        return '<button class="rstile" data-act="cvopen" data-id="' + x.id + '"><span class="fthumb">' + thumbImg(x) + '</span><b>' + esc(x.name) + '</b></button>';
+      }).join('') : '<p class="small muted">All checked. Nice.</p>') + '</div>';
+  }
+  async function cvSave(id, patch) {
+    var e = (S.data.library || []).find(function (x) { return x.id === id; }); if (!e) return;
+    var old = {}; Object.keys(patch).forEach(function (k) { old[k] = e[k]; e[k] = patch[k]; }); draw();
+    var rr = await sb.from('exercise_library').update(patch).eq('id', id);
+    if (rr.error) { Object.keys(old).forEach(function (k) { e[k] = old[k]; }); draw(); toast(/crop/.test(rr.error.message || '') ? 'Run the latest SQL file in Supabase first (it adds the crop setting).' : 'Did not save. Check your connection and tap again.'); }
+  }
   function rowSort() {
     var lib = S.data.library || [], g = GOALS.find(function (x) { return x.name === S.rsG; }) || GOALS[0];
     var r = g.rows.indexOf(S.rsR) > -1 ? S.rsR : g.rows[0], key = g.name + '::' + r, f = S.rsF || 'all', qy = (S.rsQ || '').trim().toLowerCase();
@@ -1198,7 +1242,7 @@
   function title() {
     if (S.role !== 'coach' || S.asMember) { if (S.sub === 'ex') return 'Exercise'; if (S.sub === 'art') return 'Learn'; if (S.sub === 'fam') return 'Exercise'; if (S.asMember || !S.data.client) return (S.access || S.asMember) ? { library: 'Library', learn: 'Learn', saved: 'Saved', me: 'Account' }[S.tab] || 'Primal Roots' : 'Primal Roots'; if (S.sub === 'workout') return 'Workout'; if (S.sub === 'checkin') return 'Check-in'; if (S.sub === 'addfood') return 'Food log';
       return { today: 'Primal Roots', train: 'Train', library: 'Library', food: 'Food', chat: COACH.name, me: 'My plan' }[S.tab]; }
-    if (S.sub === 'client') return 'Client'; if (S.sub === 'addclient') return 'Add client'; if (S.sub === 'libedit') return 'Exercise'; if (S.sub === 'libimport') return 'Import'; if (S.sub === 'secedit') return 'Sections'; if (S.sub === 'qsort') return 'Quick sort'; if (S.sub === 'rsort') return 'Sort by row'; if (S.sub === 'learnedit' || S.sub === 'artedit') return 'Learn'; if (S.sub === 'tpledit') return 'Template'; if (S.sub === 'ptedit') return 'Program'; if (S.sub === 'assign') return 'Assign'; if (S.sub === 'foodedit') return 'Food'; if (S.sub === 'foodimport') return 'Import';
+    if (S.sub === 'client') return 'Client'; if (S.sub === 'addclient') return 'Add client'; if (S.sub === 'libedit') return 'Exercise'; if (S.sub === 'libimport') return 'Import'; if (S.sub === 'secedit') return 'Sections'; if (S.sub === 'qsort') return 'Quick sort'; if (S.sub === 'rsort') return 'Sort by row'; if (S.sub === 'covers') return 'Fix covers'; if (S.sub === 'learnedit' || S.sub === 'artedit') return 'Learn'; if (S.sub === 'tpledit') return 'Template'; if (S.sub === 'ptedit') return 'Program'; if (S.sub === 'assign') return 'Assign'; if (S.sub === 'foodedit') return 'Food'; if (S.sub === 'foodimport') return 'Import';
     if (S.tab === 'inbox' && S.chatWith) { var c = cById(S.chatWith); return c ? c.full_name : 'Chat'; }
     return { today: 'Primal Roots', clients: 'Clients', library: 'Library', schedule: 'Schedule', inbox: 'Inbox' }[S.tab];
   }
@@ -1211,7 +1255,7 @@
     else if (!isCoach) body = S.sub === 'ex' ? exDetail(S.subId) : S.sub === 'fam' ? famView(S.subId) : S.sub === 'workout' ? workoutDetail(S.subId) : S.sub === 'checkin' ? checkinScreen() : S.sub === 'addfood' ? addFood() :
       ({ today: clientToday, train: clientTrain, library: memberLibrary, food: clientFood, chat: function () { return chatView(S.data.messages, false, S.data.client.id); }, me: clientMe })[S.tab]();
     else body = S.sub === 'client' ? coachClient() : S.sub === 'addclient' ? '<div><p class="label">New client</p><h2>Add client</h2></div>' + clientForm(null) :
-      S.sub === 'ptedit' ? ptEditor() : S.sub === 'assign' ? assignScreen() : S.sub === 'libedit' ? libForm() : S.sub === 'libimport' ? importScreen() : S.sub === 'secedit' ? sectionEditor() : S.sub === 'qsort' ? quickSort() : S.sub === 'rsort' ? rowSort() : S.sub === 'learnedit' ? learnEditor() : S.sub === 'artedit' ? artForm() : S.sub === 'foodedit' ? foodForm() : S.sub === 'foodimport' ? foodImportScreen() : S.sub === 'tpledit' ? templateEditor() :
+      S.sub === 'ptedit' ? ptEditor() : S.sub === 'assign' ? assignScreen() : S.sub === 'libedit' ? libForm() : S.sub === 'libimport' ? importScreen() : S.sub === 'secedit' ? sectionEditor() : S.sub === 'qsort' ? quickSort() : S.sub === 'rsort' ? rowSort() : S.sub === 'covers' ? coverFix() : S.sub === 'learnedit' ? learnEditor() : S.sub === 'artedit' ? artForm() : S.sub === 'foodedit' ? foodForm() : S.sub === 'foodimport' ? foodImportScreen() : S.sub === 'tpledit' ? templateEditor() :
       ({ today: coachToday, clients: coachClients, library: coachLibrary, schedule: coachSchedule, inbox: coachInbox })[S.tab]();
     var back = !!S.sub || (isCoach && S.tab === 'inbox' && S.chatWith) || (!isCoach && S.tab === 'library' && !S.mQ && (S.mGoal || S.mRow));
     var tabs = isCoach ? COACH_TABS : member ? MEMBER_TABS : CLIENT_TABS, showTabs = isCoach || S.data.client || (member && (S.access || S.asMember));
@@ -1340,6 +1384,19 @@
         case 'qsnext': { var nh = qsHist(), ni = nh.indexOf(S.qsBackId) + 1; S.qsBackId = ni > 0 && ni < nh.length ? nh[ni] : null; S.qsSel = null; S.qsFor = null; window.scrollTo(0, 0); return draw(); }
         case 'qsskip': if (S.qsBackId) { var sh = qsHist(), si = sh.indexOf(S.qsBackId) + 1; S.qsBackId = si > 0 && si < sh.length ? sh[si] : null; S.qsSel = null; S.qsFor = null; window.scrollTo(0, 0); return draw(); } S.qsSkip = S.qsSkip || {}; S.qsSkip[d.id] = 1; S.qsSel = null; S.qsFor = null; window.scrollTo(0, 0); return draw();
         case 'rsopen': S.sub = 'rsort'; window.scrollTo(0, 0); return draw();
+        case 'cvfix': S.sub = 'covers'; S.cvId = null; window.scrollTo(0, 0); return draw();
+        case 'cvfil': S.cvF = d.v; return draw();
+        case 'cvgoal': S.cvG = d.v; return draw();
+        case 'cvgrid': S.cvId = null; window.scrollTo(0, 0); return draw();
+        case 'cvopen': S.cvList = cvList().map(function (x) { return x.id; }); S.cvId = d.id; window.scrollTo(0, 0); return draw();
+        case 'cvframe': return cvSave(S.cvId, { thumb: d.v || null });
+        case 'cvcrop': { var ce = (D.library || []).find(function (x) { return x.id === S.cvId; }); if (!ce) return; return cvSave(S.cvId, { crop: cropSet(ce.crop, d.axis, d.v || '') || null }); }
+        case 'cvgood': case 'cvprev': {
+          var ids = S.cvList || [], ci3 = ids.indexOf(S.cvId);
+          if (d.act === 'cvgood') { var okm = cvOk(); okm[S.cvId] = 1; try { localStorage.setItem('pr_cover_ok', JSON.stringify(okm)); } catch (x) {} }
+          var nx = d.act === 'cvgood' ? ids[ci3 + 1] : ids[ci3 - 1];
+          S.cvId = nx || null; if (!nx && d.act === 'cvgood') toast('That was the last one.'); window.scrollTo(0, 0); return draw();
+        }
         case 'rsgoal': S.rsG = d.v; S.rsR = null; window.scrollTo(0, 0); return draw();
         case 'rsrow': S.rsR = d.v; return draw();
         case 'rsfil': S.rsF = d.v; return draw();
@@ -1389,7 +1446,7 @@
           return;
         }
         case 'qspre': { var se = document.getElementById('qs_sets'), re = document.getElementById('qs_reps'); if (se) se.value = d.s; if (re) re.value = d.r; return; }
-        case 'croppick': { S[d.k] = d.v || ''; var crs = t.parentNode.querySelectorAll('.crp'); for (var cr = 0; cr < crs.length; cr++) crs[cr].classList.toggle('on', crs[cr] === t); return; }
+        case 'croppick': { S[d.k] = cropSet(S[d.k], d.axis, d.v || ''); var crs = t.parentNode.querySelectorAll('.crp'); for (var cr = 0; cr < crs.length; cr++) crs[cr].classList.toggle('on', crs[cr] === t); var cpi = document.querySelectorAll('.cp img'); for (var ci2 = 0; ci2 < cpi.length; ci2++) { var tl = cpi[ci2].classList.contains('tall'); cpi[ci2].className = cropCls(S[d.k]) + (tl ? ' tall' : ''); } return; }
         case 'thumbpick': { S[d.k] = d.v || ''; var cps = t.parentNode.querySelectorAll('.cp'); for (var ci = 0; ci < cps.length; ci++) cps[ci].classList.toggle('on', cps[ci] === t); return; }
         case 'qssave': {
           var qe = (D.library || []).find(function (x) { return String(x.id) === String(d.id); }) || {};

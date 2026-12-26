@@ -293,8 +293,16 @@ body.mtheme .art{background:#14120E}
 
 .vbg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 
-/* Per-exercise crop: which part of the picture a card shows */
-.fthumb img.c-top,.mthumb img.c-top,.rsimg img.c-top{object-position:50% 0;transform-origin:50% 0}
-.fthumb img.c-bottom,.mthumb img.c-bottom,.rsimg img.c-bottom{object-position:50% 100%;transform-origin:50% 100%}
-.fthumb img.c-whole.tall,.mthumb img.c-whole.tall,.rsimg img.c-whole.tall{object-fit:contain;background:#0c0c0a}
-.fthumb img.c-whole:not(.tall),.mthumb img.c-whole:not(.tall),.rsimg img.c-whole:not(.tall){transform:scale(1.3)}
+/* Per-exercise crop: where the subject sits (left/right) and which part shows (top/bottom/whole) */
+.fthumb img.c-top,.mthumb img.c-top,.rsimg img.c-top,.cp img.c-top{object-position:50% 0;transform-origin:50% 0}
+.fthumb img.c-bottom,.mthumb img.c-bottom,.rsimg img.c-bottom,.cp img.c-bottom{object-position:50% 100%;transform-origin:50% 100%}
+.fthumb img.tall.c-left,.mthumb img.tall.c-left,.rsimg img.tall.c-left,.cp img.tall.c-left{transform:scale(1.5) translateX(16.6%)}
+.fthumb img.tall.c-right,.mthumb img.tall.c-right,.rsimg img.tall.c-right,.cp img.tall.c-right{transform:scale(1.5) translateX(-16.6%)}
+.fthumb img.c-left:not(.tall),.mthumb img.c-left:not(.tall),.rsimg img.c-left:not(.tall),.cp img.c-left:not(.tall){transform:scale(1.8) translateX(7%)}
+.fthumb img.c-right:not(.tall),.mthumb img.c-right:not(.tall),.rsimg img.c-right:not(.tall),.cp img.c-right:not(.tall){transform:scale(1.8) translateX(-7%)}
+.fthumb img.c-whole.tall,.mthumb img.c-whole.tall,.rsimg img.c-whole.tall,.cp img.c-whole.tall{object-fit:contain;transform:none;background:#0c0c0a}
+.fthumb img.c-whole.tall.c-right,.mthumb img.c-whole.tall.c-right,.rsimg img.c-whole.tall.c-right,.cp img.c-whole.tall.c-right{object-position:0% 50%}
+.fthumb img.c-whole.tall.c-left,.mthumb img.c-whole.tall.c-left,.rsimg img.c-whole.tall.c-left,.cp img.c-whole.tall.c-left{object-position:100% 50%}
+.fthumb img.c-whole:not(.tall),.mthumb img.c-whole:not(.tall),.rsimg img.c-whole:not(.tall),.cp img.c-whole:not(.tall){transform:scale(1.3)}
+.cvbig{max-width:300px;margin:12px auto}
+.rsgrid .fthumb{border-radius:10px}

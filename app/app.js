@@ -874,6 +874,7 @@
   var SEC_GROUP = {};
   /* Goals layout: exercises list the goal rows they belong to as "Goal::Row". */
   var GOALS = [
+    { name: 'Get Moving', blurb: 'Brand new, or carrying some extra weight? Start here. Easy, low-impact moves to get you going.', rows: ['Start here', 'Seated & Supported', 'Standing Basics', 'Easy Flow', 'Walk & Build Up'] },
     { name: 'Move Better', blurb: 'Gentle, foundational bodyweight work for your feet, hips, low back and flow.', rows: ['Start here', 'Feet & Foot-to-Glute', 'Hips & Low Back', 'Flow, Spine & Shoulders'] },
     { name: 'Build Muscle', blurb: 'Loaded strength for size and shape.', rows: ['Start here', 'Push', 'Pull', 'Legs & Glutes'] },
     { name: 'Power', blurb: 'Explosive rotation, throws and upper body, with a core that transfers force.', rows: ['Start here', 'Throws & Slams', 'Explosive Upper', 'Explosive Lower', 'Landmine', 'Mace', 'Core & Rotation'] },

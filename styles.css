@@ -285,3 +285,7 @@ footer p.sms a{color:inherit;text-decoration:underline}
 .founding a{color:#fff;font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 .fitnote{margin:20px 0 0;font-size:17px}
 .fitnote a,.tier .sub a{color:var(--rust);font-weight:600;white-space:nowrap}
+
+/* App screenshots on the join page */
+.appshots .shotrow{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px max(20px,calc((100vw - 1100px)/2)) 8px;-webkit-overflow-scrolling:touch}
+.appshots .shotrow img{flex:0 0 auto;width:min(62vw,240px);height:auto;border-radius:22px;border:6px solid #15130F;background:#0c0c0a;scroll-snap-align:center;box-shadow:0 10px 30px rgba(0,0,0,.18)}

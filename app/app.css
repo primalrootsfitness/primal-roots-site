@@ -293,13 +293,18 @@ body.mtheme .art{background:#14120E}
 
 .vbg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 
-/* Per-exercise crop: where the subject sits (left/right) and which part shows (top/bottom/whole) */
-.fthumb img.c-top,.mthumb img.c-top,.rsimg img.c-top,.cp img.c-top{object-position:50% 0;transform-origin:50% 0}
-.fthumb img.c-bottom,.mthumb img.c-bottom,.rsimg img.c-bottom,.cp img.c-bottom{object-position:50% 100%;transform-origin:50% 100%}
-.fthumb img.tall.c-left,.mthumb img.tall.c-left,.rsimg img.tall.c-left,.cp img.tall.c-left{transform:scale(1.5) translateX(16.6%)}
-.fthumb img.tall.c-right,.mthumb img.tall.c-right,.rsimg img.tall.c-right,.cp img.tall.c-right{transform:scale(1.5) translateX(-16.6%)}
-.fthumb img.c-left:not(.tall),.mthumb img.c-left:not(.tall),.rsimg img.c-left:not(.tall),.cp img.c-left:not(.tall){transform:scale(1.8) translateX(7%)}
-.fthumb img.c-right:not(.tall),.mthumb img.c-right:not(.tall),.rsimg img.c-right:not(.tall),.cp img.c-right:not(.tall){transform:scale(1.8) translateX(-7%)}
+/* Per-exercise crop: zoom toward a point (left/right x top/bottom) or show the whole frame */
+.fthumb img,.mthumb img,.rsimg img,.cp img{--z:1;--ox:50%;--oy:50%;transform-origin:var(--ox) var(--oy);transform:scale(calc(1.8 * var(--z)))}
+.fthumb img.tall,.mthumb img.tall,.rsimg img.tall,.cp img.tall{transform:scale(var(--z))}
+.fthumb img.c-left,.mthumb img.c-left,.rsimg img.c-left,.cp img.c-left{--ox:0%}
+.fthumb img.c-right,.mthumb img.c-right,.rsimg img.c-right,.cp img.c-right{--ox:100%}
+.fthumb img.c-left:not(.tall),.mthumb img.c-left:not(.tall),.rsimg img.c-left:not(.tall),.cp img.c-left:not(.tall){--ox:30%}
+.fthumb img.c-right:not(.tall),.mthumb img.c-right:not(.tall),.rsimg img.c-right:not(.tall),.cp img.c-right:not(.tall){--ox:70%}
+.fthumb img.c-top,.mthumb img.c-top,.rsimg img.c-top,.cp img.c-top{--oy:0%;object-position:50% 0}
+.fthumb img.c-bottom,.mthumb img.c-bottom,.rsimg img.c-bottom,.cp img.c-bottom{--oy:100%;object-position:50% 100%}
+.fthumb img.c-left:not(.c-z15):not(.c-z2),.mthumb img.c-left:not(.c-z15):not(.c-z2),.rsimg img.c-left:not(.c-z15):not(.c-z2),.cp img.c-left:not(.c-z15):not(.c-z2),.fthumb img.c-right:not(.c-z15):not(.c-z2),.mthumb img.c-right:not(.c-z15):not(.c-z2),.rsimg img.c-right:not(.c-z15):not(.c-z2),.cp img.c-right:not(.c-z15):not(.c-z2){--z:1.4}
+.fthumb img.c-z15,.mthumb img.c-z15,.rsimg img.c-z15,.cp img.c-z15{--z:1.5}
+.fthumb img.c-z2,.mthumb img.c-z2,.rsimg img.c-z2,.cp img.c-z2{--z:2}
 .fthumb img.c-whole.tall,.mthumb img.c-whole.tall,.rsimg img.c-whole.tall,.cp img.c-whole.tall{object-fit:contain;transform:none;background:#0c0c0a}
 .fthumb img.c-whole.tall.c-right,.mthumb img.c-whole.tall.c-right,.rsimg img.c-whole.tall.c-right,.cp img.c-whole.tall.c-right{object-position:0% 50%}
 .fthumb img.c-whole.tall.c-left,.mthumb img.c-whole.tall.c-left,.rsimg img.c-whole.tall.c-left,.cp img.c-whole.tall.c-left{object-position:100% 50%}

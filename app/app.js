@@ -633,17 +633,19 @@
     var cc = cropCls(e.crop); cc = cc ? ' class="' + cc + '"' : '';
     return '<img' + cc + ' src="' + esc(ch[0]) + '" data-chain="' + esc(ch.slice(1).join('|')) + '" alt="" loading="lazy" onload="prImg(this)" onerror="prImgErr(this)">';
   }
-  function cropTok(c) { return String(c || '').split(/\s+/).filter(function (t) { return /^(left|right|top|bottom|whole)$/.test(t); }); }
+  function cropTok(c) { return String(c || '').split(/\s+/).filter(function (t) { return /^(left|right|top|bottom|whole|z15|z2)$/.test(t); }); }
   function cropCls(c) { return cropTok(c).map(function (t) { return 'c-' + t; }).join(' '); }
   function cropSet(c, axis, v) {
-    var t = cropTok(c).filter(function (x) { return axis === 'x' ? !/^(left|right)$/.test(x) : !/^(top|bottom|whole)$/.test(x); });
+    var re = axis === 'x' ? /^(left|right)$/ : axis === 'z' ? /^(z15|z2)$/ : /^(top|bottom|whole)$/;
+    var t = cropTok(c).filter(function (x) { return !re.test(x); });
     if (v) t.push(v); return t.join(' ');
   }
   function cropRows(cur, act, extra) {
-    var tk = cropTok(cur), x = tk.filter(function (t) { return t === 'left' || t === 'right'; })[0] || '', y = tk.filter(function (t) { return /^(top|bottom|whole)$/.test(t); })[0] || '';
+    var tk = cropTok(cur), x = tk.filter(function (t) { return t === 'left' || t === 'right'; })[0] || '', y = tk.filter(function (t) { return /^(top|bottom|whole)$/.test(t); })[0] || '', z = tk.filter(function (t) { return t === 'z15' || t === 'z2'; })[0] || '';
     var b = function (axis, v, label, on) { return '<button type="button" class="cat crp' + (on ? ' on' : '') + '" data-act="' + act + '" data-axis="' + axis + '" data-v="' + v + '"' + (extra || '') + '>' + label + '</button>'; };
-    return '<div class="fld"><label>Where you are in the picture</label><div class="cats wrap">' + b('x', 'left', 'Left', x === 'left') + b('x', '', 'Center', !x) + b('x', 'right', 'Right', x === 'right') + '</div><p class="small muted" style="margin:4px 0 0">Off to one side? Pick that side to slide you toward the middle. Add Whole frame below to center you fully.</p></div>' +
-      '<div class="fld"><label>Show which part</label><div class="cats wrap">' + b('y', 'top', 'Top', y === 'top') + b('y', '', 'Middle', !y) + b('y', 'bottom', 'Bottom', y === 'bottom') + b('y', 'whole', 'Whole frame', y === 'whole') + '</div><p class="small muted" style="margin:4px 0 0">Bottom for lunges and low moves, Whole frame to see everything.</p></div>';
+    return '<div class="fld"><label>Where you are in the picture</label><div class="cats wrap">' + b('x', 'left', 'Left', x === 'left') + b('x', '', 'Center', !x) + b('x', 'right', 'Right', x === 'right') + '</div><p class="small muted" style="margin:4px 0 0">Off to one side? Pick that side and the picture zooms toward you.</p></div>' +
+      '<div class="fld"><label>Zoom</label><div class="cats wrap">' + b('z', '', 'Normal', !z) + b('z', 'z15', 'Closer', z === 'z15') + b('z', 'z2', 'Closest', z === 'z2') + '</div><p class="small muted" style="margin:4px 0 0">Small in the frame? Zoom in, then use Left/Right and Top/Bottom to aim at yourself. Sharpest with the Auto cover.</p></div>' +
+      '<div class="fld"><label>Show which part</label><div class="cats wrap">' + b('y', 'top', 'Top', y === 'top') + b('y', '', 'Middle', !y) + b('y', 'bottom', 'Bottom', y === 'bottom') + b('y', 'whole', 'Whole frame', y === 'whole') + '</div><p class="small muted" style="margin:4px 0 0">Bottom for lunges and floor moves. Whole frame shows everything (no zoom).</p></div>';
   }
   function cropPick(k) { return cropRows(S[k] || '', 'croppick', ' data-k="' + k + '"'); }
   window.prImgErr = function (img) { var c = (img.getAttribute('data-chain') || '').split('|').filter(Boolean); if (!c.length) { img.onerror = null; return; } img.setAttribute('data-chain', c.slice(1).join('|')); img.src = c[0]; };

@@ -387,7 +387,7 @@
       }).join('') + '</div>' : '<div class="empty">No clients yet.</div>') +
       (former.length ? '<p class="small" style="text-align:center"><button class="linkbtn" data-act="togformer">' + (S.showFormer ? 'Hide former clients' : 'Show former clients (' + former.length + ')') + '</button></p>' : '');
   }
-  var PLANS = ['The Full Root', 'The Root', 'Custom', 'Coaching only', 'Plans only'];
+  var PLANS = ['The Taproot', 'The Full Root', 'The Root', 'Custom', 'Coaching only', 'Plans only'];
   var TERMS = ['Month to month', '3-month prepaid', '6-month prepaid'];
   var METHODS = ['Card', 'Cash', 'Zelle', 'ACH bank transfer'];
   function opt(list, cur) { return '<option value=""></option>' + list.map(function (o) { return '<option' + (o === cur ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join(''); }

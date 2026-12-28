@@ -398,7 +398,7 @@
       '<div class="fld"><label for="cf_email">Email they\'ll sign in with *</label><input id="cf_email" type="email" value="' + esc(c.email || '') + '"></div>' +
       '<div class="two"><div class="fld"><label for="cf_phone">Phone</label><input id="cf_phone" value="' + esc(c.phone || '') + '"></div><div class="fld"><label for="cf_status">Status</label><select id="cf_status">' + ['Active', 'Lead', 'Paused', 'Former'].map(function (o) { return '<option' + (o === (c.status || 'Active') ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></div></div>' +
       '<div class="two"><div class="fld"><label for="cf_plan">Plan</label><select id="cf_plan">' + opt(PLANS, c.plan) + '</select></div><div class="fld"><label for="cf_spm">Sessions / month</label><input id="cf_spm" inputmode="numeric" value="' + esc(c.sessions_per_month != null ? c.sessions_per_month : '') + '"></div></div>' +
-      '<div class="two"><label class="opt"><input type="checkbox" id="cf_wp"' + (c.workout_plan ? ' checked' : '') + '><span>Workout plan</span></label><label class="opt"><input type="checkbox" id="cf_np"' + (c.nutrition_plan ? ' checked' : '') + '><span>Nutrition plan</span></label></div>' +
+      '<div class="fld"><label>Coaching included</label><div class="two"><label class="opt"><input type="checkbox" id="cf_wp"' + (c.workout_plan || !c.id ? ' checked' : '') + '><span>Online fitness coaching<br><small class="muted">Workout plan, check-ins</small></span></label><label class="opt"><input type="checkbox" id="cf_np"' + (c.nutrition_plan ? ' checked' : '') + '><span>Online health &amp; nutrition coaching<br><small class="muted">Food tab, meal guide, habits</small></span></label></div></div>' +
       '<div class="two"><div class="fld"><label for="cf_price">Monthly price ($)</label><input id="cf_price" inputmode="decimal" value="' + esc(c.monthly_price != null ? c.monthly_price : '') + '"></div><div class="fld"><label for="cf_method">Payment method</label><select id="cf_method">' + opt(METHODS, c.payment_method) + '</select></div></div>' +
       '<div class="two"><div class="fld"><label for="cf_term">Term</label><select id="cf_term">' + opt(TERMS, c.term) + '</select></div><div class="fld"><label for="cf_bill">Billing day</label><input id="cf_bill" inputmode="numeric" value="' + esc(c.billing_day || '') + '"></div></div>' +
       '<div class="two"><div class="fld"><label for="cf_start">Start date</label><input id="cf_start" type="date" value="' + esc(c.start_date || '') + '"></div><div class="fld"><label for="cf_end">Term end</label><input id="cf_end" type="date" value="' + esc(c.term_end || '') + '"></div></div>' +
@@ -486,7 +486,7 @@
   }
   function nutritionEditor(d) {
     var n = d.nutrition || {};
-    return '<p class="muted small">Every client sees your shared meal guide (Library tab → Meal guide). Add notes here that only ' + esc(first(d.client.full_name)) + ' sees, shown at the top of their Food tab.</p>' +
+    return (d.client.nutrition_plan ? '' : '<div class="card" style="border-color:var(--rust)"><p class="small" style="margin:0"><b>Health &amp; nutrition coaching is off for ' + esc(first(d.client.full_name)) + '.</b> They don\'t see the Food tab, meal guide or habits. Turn it on under Edit → Coaching included.</p></div>') + '<p class="muted small">Every client sees your shared meal guide (Library tab → Meal guide). Add notes here that only ' + esc(first(d.client.full_name)) + ' sees, shown at the top of their Food tab.</p>' +
       '<div class="form"><div class="fld"><label for="nu_sum">Personal note</label><textarea id="nu_sum" rows="3" placeholder="e.g. Focus on eating breakfast every day this month.">' + esc(n.summary || '') + '</textarea></div>' +
       '<div class="fld"><label for="nu_g">Personal guidelines (one per line, optional)</label><textarea id="nu_g" rows="4" placeholder="Extra carbs on training days">' + esc((n.guidelines || []).join('\n')) + '</textarea></div>' +
       '<button class="btn block" data-act="savenutrition">Save notes</button></div>';
@@ -530,9 +530,11 @@
     var n = logs.filter(function (l) { return l.done && l.day >= WEEK_AGO && ids.indexOf(l.habit_id) > -1; }).length;
     return Math.round(n / (habits.length * 7) * 100);
   }
+  /* Food tab, meal guide and habits only for clients with online health & nutrition coaching turned on. */
+  function hasFood() { var c = S.data && S.data.client; return !!(c && c.nutrition_plan); }
   function habitsCard() {
     var D = S.data, H = D.habits || [], L = D.habitLogs || [];
-    if (!H.length) return '';
+    if (!H.length || !hasFood()) return '';
     var n = H.filter(function (h) { return habitDone(L, h.id, TODAY); }).length;
     return '<div class="card"><div class="row"><p class="label">Daily habits</p><span class="chip ' + (n === H.length ? 'ok' : '') + '">' + n + ' of ' + H.length + ' today</span></div>' +
       '<div class="habits">' + H.map(function (h) { var on = habitDone(L, h.id, TODAY);
@@ -1263,12 +1265,12 @@
     var member = !isCoach && (S.asMember || !S.data.client);
     if (member) body = (S.asMember ? '<div class="card" style="background:var(--ink);color:#fff;border-color:var(--ink)"><div class="row"><p class="small" style="margin:0">Member preview: this is what Library members see.</p><button class="chip" data-act="exitmember" style="cursor:pointer;background:#fff">Exit</button></div></div>' : '') + (!S.access && !S.asMember ? paywall() : S.sub === 'ex' ? exDetail(S.subId) : S.sub === 'fam' ? famView(S.subId) : S.sub === 'art' ? artView(S.subId) : ({ library: memberLibrary, learn: learnList, saved: savedView, me: memberMe })[S.tab]());
     else if (!isCoach) body = S.sub === 'ex' ? exDetail(S.subId) : S.sub === 'fam' ? famView(S.subId) : S.sub === 'workout' ? workoutDetail(S.subId) : S.sub === 'checkin' ? checkinScreen() : S.sub === 'addfood' ? addFood() :
-      ({ today: clientToday, train: clientTrain, library: memberLibrary, food: clientFood, chat: function () { return chatView(S.data.messages, false, S.data.client.id); }, me: clientMe })[S.tab]();
+      ({ today: clientToday, train: clientTrain, library: memberLibrary, food: function () { return hasFood() ? clientFood() : clientToday(); }, chat: function () { return chatView(S.data.messages, false, S.data.client.id); }, me: clientMe })[S.tab]();
     else body = S.sub === 'client' ? coachClient() : S.sub === 'addclient' ? '<div><p class="label">New client</p><h2>Add client</h2></div>' + clientForm(null) :
       S.sub === 'ptedit' ? ptEditor() : S.sub === 'assign' ? assignScreen() : S.sub === 'libedit' ? libForm() : S.sub === 'libimport' ? importScreen() : S.sub === 'secedit' ? sectionEditor() : S.sub === 'qsort' ? quickSort() : S.sub === 'rsort' ? rowSort() : S.sub === 'covers' ? coverFix() : S.sub === 'learnedit' ? learnEditor() : S.sub === 'artedit' ? artForm() : S.sub === 'foodedit' ? foodForm() : S.sub === 'foodimport' ? foodImportScreen() : S.sub === 'tpledit' ? templateEditor() :
       ({ today: coachToday, clients: coachClients, library: coachLibrary, schedule: coachSchedule, inbox: coachInbox })[S.tab]();
     var back = !!S.sub || (isCoach && S.tab === 'inbox' && S.chatWith) || (!isCoach && S.tab === 'library' && !S.mQ && (S.mGoal || S.mRow));
-    var tabs = isCoach ? COACH_TABS : member ? MEMBER_TABS : CLIENT_TABS, showTabs = isCoach || S.data.client || (member && (S.access || S.asMember));
+    var tabs = isCoach ? COACH_TABS : member ? MEMBER_TABS : (hasFood() ? CLIENT_TABS : CLIENT_TABS.filter(function (t) { return t[0] !== 'food'; })), showTabs = isCoach || S.data.client || (member && (S.access || S.asMember));
     root.innerHTML = '<header class="top">' + (back ? '<button class="back" data-act="back">← Back</button>' : MARK) + '<h1>' + esc(title()) + '</h1></header>' +
       '<main class="screen">' + body + '</main>' +
       (showTabs ? '<nav class="tabs' + (tabs.length === 4 ? ' four' : tabs.length === 3 ? ' three' : tabs.length === 6 ? ' six' : '') + '" aria-label="Main">' + tabs.map(function (t) {

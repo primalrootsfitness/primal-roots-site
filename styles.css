@@ -289,3 +289,6 @@ footer p.sms a{color:inherit;text-decoration:underline}
 /* App screenshots on the join page */
 .appshots .shotrow{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px max(20px,calc((100vw - 1100px)/2)) 8px;-webkit-overflow-scrolling:touch}
 .appshots .shotrow img{flex:0 0 auto;width:min(62vw,240px);height:auto;border-radius:22px;border:6px solid #15130F;background:#0c0c0a;scroll-snap-align:center;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+
+.total.alt{border-top:0;padding-top:4px}
+.total.alt .amt{font-size:24px}

@@ -1249,6 +1249,13 @@
     if (S.tab === 'inbox' && S.chatWith) { var c = cById(S.chatWith); return c ? c.full_name : 'Chat'; }
     return { today: 'Primal Roots', clients: 'Clients', library: 'Library', schedule: 'Schedule', inbox: 'Inbox' }[S.tab];
   }
+  /* Remember where you were (page + each sideways row) when you go deeper, and put you back there on Back. */
+  function scrSave() { var h = [].map.call(document.querySelectorAll('.hscroll'), function (x) { return x.scrollLeft; }); (S.scr = S.scr || []).push({ y: window.scrollY, h: h }); if (S.scr.length > 20) S.scr.shift(); }
+  function scrBack() {
+    var p = (S.scr || []).pop(); draw(); if (!p) { window.scrollTo(0, 0); return; }
+    var go = function () { window.scrollTo(0, p.y); [].forEach.call(document.querySelectorAll('.hscroll'), function (x, i) { if (p.h[i]) x.scrollLeft = p.h[i]; }); };
+    go(); requestAnimationFrame(go); setTimeout(go, 120);
+  }
   function draw() {
     if (S.loading) { root.innerHTML = '<div class="loading">Loading…</div>'; return; }
     if (!S.session) { root.innerHTML = loginScreen() + toastHtml(); return; }
@@ -1333,24 +1340,24 @@
     var d = t.dataset, D = S.data;
     if (t.tagName === 'A') return;
     try {
-      if (d.tab) { if (d.tab === 'library' && S.tab === 'library') { S.mGoal = null; S.mRow = null; } S.tab = d.tab; S.sub = null; S.chatWith = null; window.scrollTo(0, 0);
+      if (d.tab) { S.scr = []; if (d.tab === 'library' && S.tab === 'library') { S.mGoal = null; S.mRow = null; } S.tab = d.tab; S.sub = null; S.chatWith = null; window.scrollTo(0, 0);
         if (S.role !== 'coach' && d.tab === 'chat' && D.unread) { D.unread = 0; markRead(D.client.id, 'coach'); }
         return draw(); }
       if (d.go) { S.sub = d.go; S.subId = d.id; if (d.go === 'checkin') { var tc = D.todayCheckin; S.ck = tc ? { weight: tc.weight, sleep: tc.sleep, energy: tc.energy, soreness: tc.soreness, stress: tc.stress, note: tc.note } : {}; } window.scrollTo(0, 0); return draw(); }
       if (d.client) { S.sub = 'client'; S.ctab = 'overview'; D.detail = null; draw(); await loadDetail(d.client); window.scrollTo(0, 0); return draw(); }
       if (d.ct) { S.ctab = d.ct; return draw(); }
       switch (d.act) {
-        case 'back': if (S.sub === 'artedit') S.sub = 'learnedit'; else if (S.sub === 'ex' && S.famBack) { S.sub = 'fam'; S.subId = S.famBack; S.famBack = null; } else if (S.sub) S.sub = null; else if (S.mRow) S.mRow = null; else if (S.mGoal) S.mGoal = null; else S.chatWith = null; window.scrollTo(0, 0); return draw();
+        case 'back': if (S.sub === 'artedit') S.sub = 'learnedit'; else if (S.sub === 'ex' && S.famBack) { S.sub = 'fam'; S.subId = S.famBack; S.famBack = null; } else if (S.sub) S.sub = null; else if (S.mRow) S.mRow = null; else if (S.mGoal) S.mGoal = null; else S.chatWith = null; return scrBack();
         case 'signout': await sb.auth.signOut(); S.session = null; S.linkSent = null; return draw();
         case 'resetlogin': S.linkSent = null; return draw();
         case 'pwmode': S.pwMode = true; return draw();
         /* member library */
         case 'msec': S.mSec = d.v || null; S.mFocus = null; window.scrollTo(0, 0); return draw();
-        case 'mgoal': S.mGoal = d.v || null; S.mRow = null; window.scrollTo(0, 0); return draw();
-        case 'mrowall': S.mRow = d.v || null; window.scrollTo(0, 0); return draw();
-        case 'mfam': S.sub = 'fam'; S.subId = d.id; window.scrollTo(0, 0); return draw();
+        case 'mgoal': if (!d.v) { S.mGoal = null; S.mRow = null; return scrBack(); } scrSave(); S.mGoal = d.v; S.mRow = null; window.scrollTo(0, 0); return draw();
+        case 'mrowall': if (d.v) { scrSave(); S.mRow = d.v; window.scrollTo(0, 0); return draw(); } S.mRow = null; return scrBack();
+        case 'mfam': scrSave(); S.sub = 'fam'; S.subId = d.id; window.scrollTo(0, 0); return draw();
         case 'mfocus': S.mFocus = d.v || null; return draw();
-        case 'openart': S.sub = 'art'; S.subId = d.id; window.scrollTo(0, 0); return draw();
+        case 'openart': scrSave(); S.sub = 'art'; S.subId = d.id; window.scrollTo(0, 0); return draw();
         case 'artnew': S.sub = 'artedit'; S.subId = null; window.scrollTo(0, 0); return draw();
         case 'artedit': S.sub = 'artedit'; S.subId = d.id; window.scrollTo(0, 0); return draw();
         case 'artmove': {
@@ -1371,7 +1378,7 @@
           if (t.dataset.confirm !== '1') { t.dataset.confirm = '1'; t.textContent = 'Tap again to delete'; return; }
           await q(sb.from('learn_articles').delete().eq('id', d.id)); await loadLearn(); S.sub = 'learnedit'; return toast('Article deleted.');
         }
-        case 'openex': S.famBack = S.sub === 'fam' ? S.subId : null; S.sub = 'ex'; S.subId = d.id; window.scrollTo(0, 0); return draw();
+        case 'openex': scrSave(); S.famBack = S.sub === 'fam' ? S.subId : null; S.sub = 'ex'; S.subId = d.id; window.scrollTo(0, 0); return draw();
         case 'fav': {
           D.favs = D.favs || {};
           if (D.favs[d.id]) { delete D.favs[d.id]; draw(); await q(sb.from('favorites').delete().eq('user_id', S.session.user.id).eq('exercise_id', d.id)); }

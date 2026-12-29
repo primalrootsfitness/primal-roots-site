@@ -488,3 +488,163 @@ $b$ where title = 'How to use the library';
 
 -- 22) Which part of the cover picture a card shows: top, bottom, whole (empty = middle).
 alter table public.exercise_library add column if not exists crop text;
+
+-- 23) Elite Complex tier ($35/mo): quiz-built programs, daily check-offs, food habits and food reads.
+alter table public.memberships add column if not exists tier text not null default 'library';  -- library | elite (set by the Stripe webhook)
+
+create or replace function public.my_tier() returns text
+language sql stable security definer set search_path = public as $$
+  select case
+    when exists (select 1 from profiles where id = auth.uid() and role = 'coach') then 'elite'
+    else coalesce((select m.tier from memberships m
+                   where lower(m.email) = lower(auth.jwt() ->> 'email')
+                     and m.status in ('active', 'trialing', 'past_due')
+                     and (m.current_period_end is null or m.current_period_end > now() - interval '3 days')), 'none')
+  end;
+$$;
+grant execute on function public.my_tier() to authenticated;
+
+-- One plan per member: their quiz answers, day swaps, start date and level adjustments.
+create table if not exists public.member_plans (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  answers jsonb not null default '{}'::jsonb,
+  swaps jsonb not null default '{}'::jsonb,
+  start_date date not null default current_date,
+  level_shift int not null default 0,
+  last_check date,
+  notify_time text not null default '07:00',
+  updated_at timestamptz not null default now()
+);
+alter table public.member_plans enable row level security;
+drop policy if exists "own plan" on public.member_plans;
+create policy "own plan" on public.member_plans for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Check-offs: exercises (x:<id>), finished workouts (w:<day name>) and habits (h:<id>), one row per item per day.
+create table if not exists public.member_logs (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  day date not null,
+  item text not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, day, item)
+);
+alter table public.member_logs enable row level security;
+drop policy if exists "own logs" on public.member_logs;
+create policy "own logs" on public.member_logs for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Daily food habits Elite members check off. Edit the wording any time in Table Editor > elite_habits.
+create table if not exists public.elite_habits (
+  id serial primary key,
+  label text not null,
+  detail text,
+  sort int not null default 0,
+  hidden boolean not null default false
+);
+alter table public.elite_habits enable row level security;
+drop policy if exists "read habits" on public.elite_habits;
+create policy "read habits" on public.elite_habits for select to authenticated using (true);
+drop policy if exists "coach edits habits" on public.elite_habits;
+create policy "coach edits habits" on public.elite_habits for all to authenticated
+  using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'coach'))
+  with check (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'coach'));
+insert into public.elite_habits (label, detail, sort)
+select v.label, v.detail, v.sort from (values
+  ('Protein at every meal', 'A palm or two of meat, eggs, fish or Greek yogurt each time you eat.', 1),
+  ('Real food first', 'Most of what you ate today came from an animal, the ground or a tree, not a package.', 2),
+  ('Water through the day', 'Sip steadily all day. Add a pinch of salt if you sweat a lot.', 3),
+  ('No sugary drinks', 'No soda, sweet coffee drinks or juice. Fruit is fine.', 4),
+  ('Walk after a meal', '10 easy minutes after your biggest meal.', 5),
+  ('Kitchen closed 2 hours before bed', 'Finish eating at least 2 hours before you sleep.', 6)
+) as v(label, detail, sort)
+where not exists (select 1 from public.elite_habits);
+
+-- Food reads live with the Learn articles, marked section = 'food'.
+alter table public.learn_articles add column if not exists section text not null default 'learn';
+
+-- Starter food reads for Elite members (edit them in the app: Library > Learn, or skip if they exist).
+insert into public.learn_articles (title, blurb, body, sort, section)
+select v.title, v.blurb, v.body, v.sort, 'food' from (values
+('How we eat: the Primal Roots plate', 'Simple rules that work for losing fat, building muscle or just feeling better.', $b$
+Training is half the equation. What you eat is the other half. You don't need a perfect diet, just a few habits done most days.
+
+## Build every plate the same way
+- Start with protein: a palm or two of meat, eggs, fish or Greek yogurt
+- Add color: fruit or vegetables
+- Add a little fat for flavor: butter, olive oil, cheese, avocado
+- Add carbs to match your day: more on training days (fruit, potatoes, rice), less on rest days
+
+## Keep it simple
+- Eat real food most of the time. If it has a long ingredient list, it's not real food.
+- Eat at mealtimes instead of grazing all day
+- Drink water, not calories
+- Get most of your sweets from fruit
+
+## Losing fat or building muscle?
+- Losing fat: keep the protein high and the plates the same size or a little smaller. Walk after meals.
+- Building muscle: eat the same way, just bigger plates and an extra meal or snack with protein.
+
+This is general guidance, not medical advice. If you have a health condition, work with your doctor alongside these habits.
+$b$, 1),
+('Meal ideas', 'Easy breakfasts, lunches, dinners and snacks that hit the habits.', $b$
+## Breakfast
+- 3 or 4 eggs, fruit, coffee or tea
+- Greek yogurt with berries and honey
+- Steak and eggs
+- Leftover dinner (it counts)
+
+## Lunch
+- Ground beef bowl: beef, rice or potatoes, salsa, cheese
+- Big salad with chicken, olive oil and fruit on the side
+- Burger patties with sweet potato fries baked in butter or tallow
+
+## Dinner
+- Steak, roasted potatoes and a vegetable
+- Salmon, rice and fruit
+- Slow cooker roast with carrots and potatoes
+- Chicken thighs, sweet potatoes and a salad
+
+## Snacks
+- Beef jerky or beef sticks
+- Cheese and fruit
+- Hard-boiled eggs
+- Cottage cheese or Greek yogurt
+- A glass of whole milk
+
+Cook once, eat twice: make extra dinner and it's tomorrow's lunch.
+$b$, 2),
+('Shopping list', 'What to keep in the house so the habits are easy.', $b$
+## Protein
+- Ground beef, steak, roasts
+- Chicken thighs and drumsticks
+- Eggs (a lot of them)
+- Salmon or other fish
+- Greek yogurt, cottage cheese
+
+## Fruit and vegetables
+- Berries, bananas, apples, oranges
+- Potatoes and sweet potatoes
+- Whatever vegetables you'll actually eat
+
+## Fats and extras
+- Butter, olive oil, tallow
+- Cheese, whole milk
+- Honey, salt
+
+## Easy grabs
+- Beef jerky or beef sticks
+- Rice
+- Frozen berries and frozen vegetables
+
+## Skip or keep out of the house
+- Soda and sweet drinks
+- Chips, cookies and packaged snacks
+- Anything you can't stop eating once you start
+$b$, 3)
+) as v(title, blurb, body, sort)
+where not exists (select 1 from public.learn_articles where section = 'food');
+
+-- 24) Curls are pulling exercises: take them out of Build Muscle > Push (they stay in Pull).
+update public.exercise_library
+set places = array_remove(places, 'Build Muscle::Push')
+where name ilike '%curl%' and name not ilike '%towel%' and 'Build Muscle::Push' = any(places);

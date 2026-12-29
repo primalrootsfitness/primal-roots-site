@@ -69,7 +69,7 @@
       S.profile = prof || { role: 'client', email: S.session.user.email };
       S.role = S.profile.role;
       S.tab = 'today'; S.sub = null;
-      if (S.role === 'coach') { await loadCoach(); await loadSections(); await loadLearn(); } else { await loadClient(); await loadAccess(); if (!S.data.client) S.tab = 'library'; }
+      if (S.role === 'coach') { await loadCoach(); await loadSections(); await loadLearn(); } else { await loadClient(); await loadAccess(); if (!S.data.client) S.tab = isElite() ? 'plan' : 'library'; }
       subscribe();
     } catch (e) { fail(e); }
     S.loading = false; draw();
@@ -87,7 +87,7 @@
     if (!S.access) return;
     try { D.library = await q(sb.from('exercise_library').select('*').order('name')); } catch (e) { console.warn(e); }
     try { (await q(sb.from('favorites').select('exercise_id'))).forEach(function (f) { D.favs[f.exercise_id] = 1; }); } catch (e) { console.warn(e); }
-    await loadSections(); await loadLearn();
+    await loadSections(); await loadLearn(); await loadElite();
   }
   async function loadLearn() { try { S.data.learn = await q(sb.from('learn_articles').select('*').order('sort')); } catch (e) { S.data.learn = null; console.warn(e); } }
   /* Sections come from the library_sections table when it exists; otherwise the built-in list is used. */
@@ -794,7 +794,7 @@
     return out + (list ? '</ul>' : '');
   }
   function learnList() {
-    var arts = (S.data.learn || []).filter(function (a) { return !a.hidden; });
+    var arts = (S.data.learn || []).filter(function (a) { return !a.hidden && a.section !== 'food'; });
     return '<div class="mhero"><p class="label">Learn</p><h2>Why we train this way</h2><p class="muted">Short reads on how fascia connects your body and why we train this way.</p></div>' +
       (arts.length ? '<div class="arts">' + arts.map(function (a, i) {
         return '<button class="art" data-act="openart" data-id="' + esc(a.id) + '"><span class="artn">' + String(i + 1).padStart(2, '0') + '</span><span class="artt"><b>' + esc(a.title) + '</b>' + (a.blurb ? '<span>' + esc(a.blurb) + '</span>' : '') + '</span><span class="arta" aria-hidden="true">→</span></button>';
@@ -846,6 +846,8 @@
     return '<div><p class="label">Account</p><h2>' + esc(S.session.user.email) + '</h2></div>' +
       '<div class="card"><div class="row"><p class="label">Membership</p><span class="chip ' + (ms && ms.active ? 'ok' : 'warn') + '">' + (ms ? (ms.status === 'past_due' ? 'Payment issue' : ms.active ? 'Active' : 'Inactive') : 'Active') + '</span></div>' +
       (ms && ms.end ? '<p class="small muted" style="margin:6px 0 0">' + (ms.active ? 'Renews ' : 'Ended ') + esc(ms.end) + '</p>' : '') + '</div>' +
+      (isElite() ? '<div class="card"><div class="row"><p class="label">Plan</p><span class="chip ok">Elite Complex</span></div><div class="row" style="gap:10px;margin-top:8px"><button class="btn ghost" data-tab="saved" style="flex:1">Saved exercises</button><button class="btn ghost" data-act="equiz" style="flex:1">Retake quiz</button></div></div>'
+        : !IS_NATIVE && S.tier === 'library' ? '<div class="card"><p class="label">Elite Complex</p><p style="margin:4px 0 10px">Get a plan built for you: a quick quiz, your training days, daily check-offs, food habits and a morning reminder.</p><a class="btn block" href="' + MEMBER.joinUrl + '#elite">See Elite Complex</a></div>' : '') +
       manageLine() + textCard() +
       '<button class="btn ghost block" data-act="signout">Sign out</button>' + deleteCard();
   }
@@ -961,7 +963,7 @@
       '<button class="btn block" data-act="rsopen">Sort by row</button><p class="small muted" style="margin:-4px 0 6px">Pick a row, then tap every exercise that belongs in it.</p>' +
       '<button class="btn ghost block" data-act="qsall">' + (function () { var L = S.data.library || [], n = L.filter(function (x) { return !placesOf(x).length; }).length; return n ? 'Continue sorting · ' + n + ' left' : 'All sorted ✓'; })() + '</button>' +
       '<button class="btn ghost block" data-go="learnedit">Edit Learn articles</button>' +
-      '<button class="btn block" data-act="asmember">View as a Library member</button>');
+      '<button class="btn block" data-act="asmember">View as a Library member</button><button class="btn ghost block" data-act="aselite">View as an Elite Complex member</button>');
   }
   function libForm() {
     var e = (S.data.library || []).find(function (x) { return x.id === S.libEditId; }) || {};
@@ -1245,12 +1247,368 @@
       (IS_NATIVE ? '<p class="muted small">Sign in with the email you used to join. Questions? Email ' + COACH.email + '.</p></div>' : '<p class="muted small">Not a member yet? <a href="' + MEMBER.joinUrl + '">Join the Primal Roots library</a> or <a href="/book.html">book a free intro session</a>. Questions? Email ' + COACH.email + '.</p></div>');
   }
   function title() {
-    if (S.role !== 'coach' || S.asMember) { if (S.sub === 'ex') return 'Exercise'; if (S.sub === 'art') return 'Learn'; if (S.sub === 'fam') return 'Exercise'; if (S.asMember || !S.data.client) return (S.access || S.asMember) ? { library: 'Library', learn: 'Learn', saved: 'Saved', me: 'Account' }[S.tab] || 'Primal Roots' : 'Primal Roots'; if (S.sub === 'workout') return 'Workout'; if (S.sub === 'checkin') return 'Check-in'; if (S.sub === 'addfood') return 'Food log';
+    if (S.role !== 'coach' || S.asMember) { if (S.sub === 'ex') return 'Exercise'; if (S.sub === 'art') return 'Learn'; if (S.sub === 'fam') return 'Exercise'; if (S.asMember || !S.data.client) return (S.access || S.asMember) ? (S.sub === 'equiz' || S.sub === 'eplan' ? 'Your plan' : { plan: 'Today', food: 'Food', library: 'Library', learn: 'Learn', saved: 'Saved', me: 'Account' }[S.tab] || 'Primal Roots') : 'Primal Roots'; if (S.sub === 'workout') return 'Workout'; if (S.sub === 'checkin') return 'Check-in'; if (S.sub === 'addfood') return 'Food log';
       return { today: 'Primal Roots', train: 'Train', library: 'Library', food: 'Food', chat: COACH.name, me: 'My plan' }[S.tab]; }
     if (S.sub === 'client') return 'Client'; if (S.sub === 'addclient') return 'Add client'; if (S.sub === 'libedit') return 'Exercise'; if (S.sub === 'libimport') return 'Import'; if (S.sub === 'secedit') return 'Sections'; if (S.sub === 'qsort') return 'Quick sort'; if (S.sub === 'rsort') return 'Sort by row'; if (S.sub === 'covers') return 'Fix covers'; if (S.sub === 'learnedit' || S.sub === 'artedit') return 'Learn'; if (S.sub === 'tpledit') return 'Template'; if (S.sub === 'ptedit') return 'Program'; if (S.sub === 'assign') return 'Assign'; if (S.sub === 'foodedit') return 'Food'; if (S.sub === 'foodimport') return 'Import';
     if (S.tab === 'inbox' && S.chatWith) { var c = cById(S.chatWith); return c ? c.full_name : 'Chat'; }
     return { today: 'Primal Roots', clients: 'Clients', library: 'Library', schedule: 'Schedule', inbox: 'Inbox' }[S.tab];
   }
+  /* ===================== Elite Complex: quiz-built programs, daily plan, food habits, morning notifications ===================== */
+  var EZ = {
+    goal: [['fat', 'Lose fat'], ['muscle', 'Build muscle'], ['move', 'Move better and feel pain-free'], ['athlete', 'Athletic performance (speed, jumping, power)'], ['healthy', 'Just get healthier and moving']],
+    start: [['never', 'Never really trained'], ['sports', 'Played sports growing up, haven\'t trained in a while'], ['onoff', 'Train on and off'], ['regular', 'Train regularly (1+ year)'], ['advanced', 'Advanced lifter or athlete']],
+    adds: [['athletic', 'Athleticism'], ['mobility', 'Mobility'], ['conditioning', 'Conditioning'], ['muscle', 'More muscle']],
+    days: [['2', '2 days'], ['3', '3 days'], ['4', '4 days'], ['5', '5 days']],
+    equip: [['bw', 'Bodyweight only'], ['kit', 'Kettlebells & bands'], ['gym', 'Full gym (cables, plates, med balls)']],
+    pain: [['feet', 'Feet & ankles'], ['knees', 'Knees'], ['hips', 'Hips'], ['lowback', 'Low back'], ['upper', 'Upper back & neck'], ['shoulders', 'Shoulders'], ['wrists', 'Wrists & elbows']]
+  };
+  /* [key, question, true when a "yes" is the problem] */
+  var EZ_CHECKS = [
+    ['floor', 'Can you get down to the floor and back up, and do 10 bodyweight squats, without much trouble?', false],
+    ['pushup', 'Can you do 5 push-ups?', false],
+    ['knees', 'Do your knees cave in when you squat?', true],
+    ['feetout', 'Do your feet point out when you walk?', true],
+    ['flat', 'Are your arches flat or collapsed?', true],
+    ['glutes', 'Do you feel your glutes working when you walk, run or jump?', false],
+    ['toes', 'Can you touch your toes with straight legs?', false],
+    ['overhead', 'Can you raise both arms straight overhead without arching your low back?', false],
+    ['balance', 'Can you stand on one foot for 30 seconds on each side?', false],
+    ['squat', 'Can you sit in a deep squat for 30 seconds?', false],
+    ['land', 'Can you jump and land softly without pain?', false]
+  ];
+  var ER = { push: 'Build Muscle::Push', pull: 'Build Muscle::Pull', legs: 'Build Muscle::Legs & Glutes', plyo: 'Jump Higher::Plyos & Jumps', pb: 'Jump Higher::Power Builders', feet: 'Move Better::Feet & Foot-to-Glute', hips: 'Move Better::Hips & Low Back', flow: 'Move Better::Flow, Spine & Shoulders', mbs: 'Move Better::Start here', xu: 'Power::Explosive Upper', xl: 'Power::Explosive Lower', ts: 'Power::Throws & Slams', core: 'Power::Core & Rotation', lm: 'Power::Landmine', sprint: 'Get Faster::Sprint Drills', foot: 'Get Faster::Footwork & Agility', cond: 'Get Faster::Conditioning', gff: 'Get Faster::Foundation', gm: 'Get Moving::' };
+  var HINGE = /back extension|sldl|swing|hip thrust|hamstring|\bql\b/i;
+  /* Each named day: slots of [rows, how many, optional name filter] */
+  var EDAYS = {
+    'Push Day': { em: '💪', slots: [[[ER.push], 3], [[ER.xu], 1], [[ER.core], 1]] },
+    'Pull Day': { em: '💪', slots: [[[ER.pull], 3], [[ER.legs, ER.hips], 1, HINGE], [[ER.core], 1]] },
+    'Upper Strength': { em: '💪', slots: [[[ER.push], 2], [[ER.pull], 2], [[ER.core], 1]] },
+    'Athletic Leg Day': { em: '🦵', slots: [[[ER.legs], 2], [[ER.plyo], 1], [[ER.foot], 1], [[ER.feet], 1]] },
+    'Explosive Upper': { em: '⚡', slots: [[[ER.xu], 3], [[ER.ts], 1], [[ER.core], 1]] },
+    'Explosive Lower': { em: '⚡', slots: [[[ER.xl], 2], [[ER.plyo, ER.pb], 2], [[ER.feet], 1]] },
+    'Speed & Conditioning': { em: '🏃', slots: [[[ER.sprint, ER.foot], 2], [[ER.cond], 1], [[ER.gff], 1], [[ER.core], 1]] },
+    'Full Body Strength': { em: '🏋️', slots: [[[ER.push], 1], [[ER.pull], 1], [[ER.legs], 1], [[ER.hips], 1], [[ER.core], 1]] },
+    'Conditioning': { em: '🔥', slots: [[[ER.cond, ER.foot, ER.ts], 4]] },
+    'Strength + Flow': { em: '🌀', slots: [[[ER.push], 1], [[ER.legs], 1], [[ER.feet, ER.hips, ER.flow], 3]] },
+    'Mobility & Flow': { em: '🌀', slots: [[[ER.feet], 2], [[ER.hips], 2], [[ER.flow], 2]] },
+    'Rotation & Core': { em: '🌪️', slots: [[[ER.core], 4], [[ER.lm], 1]] },
+    'Get Moving': { em: '🚶', slots: [[[ER.gm, ER.mbs], 5]] }
+  };
+  var ESPLIT = {
+    fat: { 2: ['Get Moving', 'Full Body Strength'], 3: ['Get Moving', 'Full Body Strength', 'Conditioning'], 4: ['Push Day', 'Athletic Leg Day', 'Get Moving', 'Pull Day'], 5: ['Push Day', 'Athletic Leg Day', 'Get Moving', 'Pull Day', 'Conditioning'] },
+    muscle: { 2: ['Upper Strength', 'Athletic Leg Day'], 3: ['Push Day', 'Pull Day', 'Athletic Leg Day'], 4: ['Push Day', 'Pull Day', 'Athletic Leg Day', 'Upper Strength'], 5: ['Push Day', 'Pull Day', 'Athletic Leg Day', 'Upper Strength', 'Athletic Leg Day'] },
+    move: { 2: ['Mobility & Flow', 'Strength + Flow'], 3: ['Mobility & Flow', 'Strength + Flow', 'Mobility & Flow'], 4: ['Mobility & Flow', 'Strength + Flow', 'Mobility & Flow', 'Rotation & Core'], 5: ['Mobility & Flow', 'Strength + Flow', 'Get Moving', 'Mobility & Flow', 'Rotation & Core'] },
+    athlete: { 2: ['Explosive Lower', 'Explosive Upper'], 3: ['Explosive Lower', 'Explosive Upper', 'Speed & Conditioning'], 4: ['Explosive Lower', 'Explosive Upper', 'Speed & Conditioning', 'Athletic Leg Day'], 5: ['Explosive Lower', 'Explosive Upper', 'Speed & Conditioning', 'Athletic Leg Day', 'Rotation & Core'] },
+    healthy: { 2: ['Mobility & Flow', 'Full Body Strength'], 3: ['Get Moving', 'Full Body Strength', 'Mobility & Flow'], 4: ['Get Moving', 'Push Day', 'Athletic Leg Day', 'Pull Day'], 5: ['Get Moving', 'Push Day', 'Athletic Leg Day', 'Pull Day', 'Mobility & Flow'] }
+  };
+  var EWEEK = { 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 4, 5] };
+  var EDOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  /* Movement-check and pain fixes: which rows (and which moves first) to pull a warm-up move from */
+  var EFIX = {
+    knees: { rows: [ER.feet, ER.hips], rx: /banded hip drive|side lunge|iso lunge/i },
+    feetout: { rows: [ER.hips], rx: /frog hip rotation|90 degree hip/i },
+    flat: { rows: [ER.feet], rx: /towel curl|marble|slant board hold|heel raise/i },
+    glutes: { rows: [ER.feet, ER.hips], rx: /banded iso lunge|slant board lunge|hip drive/i },
+    toes: { rows: [ER.hips, ER.feet], rx: /back extension iso|sldl iso/i },
+    overhead: { rows: [ER.flow] },
+    balance: { rows: [ER.feet, ER.hips], rx: /samurai|single leg banded hold|single leg seiza/i },
+    squat: { rows: [ER.hips], rx: /deep squat|frog squat/i },
+    p_feet: { rows: [ER.feet] },
+    p_knees: { rows: [ER.feet], rx: /iso|hold/i },
+    p_hips: { rows: [ER.hips] },
+    p_lowback: { rows: [ER.hips, ER.feet], rx: /hip drive|iso lunge|back extension iso|seiza/i },
+    p_upper: { rows: [ER.flow] },
+    p_shoulders: { rows: [ER.flow] },
+    p_wrists: { rows: [ER.flow] }
+  };
+  var EGOAL_WHY = { fat: 'lose fat', muscle: 'build muscle', move: 'move better and feel pain-free', athlete: 'get more athletic', healthy: 'get healthier and moving' };
+  var ESTART_WHY = { never: 'you\'re starting from the ground up', sports: 'you have an athletic background to build on', onoff: 'you\'ve trained on and off', regular: 'you train regularly', advanced: 'you\'re an advanced lifter or athlete' };
+
+  function eHash(s) { var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function eRand(seed) { var a = eHash(seed); return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function eShuffle(arr, seed) { var a = arr.slice(), r = eRand(seed); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function eEq(e) { var t = String(e.equipment || ''); if (/cable|landmine|barbell|roman|nordic|pull ?up|dip bar|box|\bmats?\b|squat bar|trx|ring/i.test(t)) return 2; if (/\bkb\b|kettlebell|band|med ball|stability|bench|slant|plate|tennis|weight/i.test(t)) return 1; return 0; }
+  function eLv(e) { var i = ['Foundation', 'Build', 'Advanced'].indexOf(e.level); return i < 0 ? 0 : i; }
+  function eIn(e, rows) { var p = placesOf(e); return rows.some(function (r) { return p.some(function (x) { return r.slice(-2) === '::' ? x.indexOf(r) === 0 : x === r; }); }); }
+  function eDate(s) { var p = String(s).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function eAddDays(s, n) { var d = eDate(s); d.setDate(d.getDate() + n); return ymd(d); }
+  function eDaysBetween(a, b) { return Math.round((eDate(b) - eDate(a)) / 864e5); }
+  function eAns() { var p = S.data.eplan; return (p && p.answers) || null; }
+  function eFlags(a) {
+    var f = {}, c = a.checks || {};
+    EZ_CHECKS.forEach(function (q) { var v = c[q[0]]; if (!v) return; if (q[2] ? (v === 'yes' || v === 'some') : (v === 'no' || v === 'some')) f[q[0]] = v; });
+    (a.pain || []).forEach(function (p) { f['p_' + p] = 'yes'; });
+    return f;
+  }
+  function eCtx(a) {
+    var p = S.data.eplan || {}, f = eFlags(a), lv = { never: [0, 0], sports: [0, 1], onoff: [0, 1], regular: [1, 2], advanced: [1, 2] }[a.start] || [0, 1];
+    var lo = lv[0], hi = lv[1], sh = p.level_shift || 0;
+    if (a.start === 'never' && eDaysBetween(p.start_date || TODAY, TODAY) >= 56) hi = Math.max(hi, 1);
+    lo = Math.max(0, Math.min(2, lo + sh)); hi = Math.max(lo, Math.min(2, hi + sh));
+    if (f.floor === 'no') { lo = 0; hi = 0; }
+    return {
+      lo: lo, hi: hi, eq: { bw: 0, kit: 1, gym: 2 }[a.equip] === undefined ? 2 : { bw: 0, kit: 1, gym: 2 }[a.equip], flags: f,
+      noJump: f.floor === 'no' || f.land || f.p_knees, noPlyoPush: f.pushup || f.p_shoulders || f.p_wrists, noFloor: f.floor === 'no'
+    };
+  }
+  function eOk(e, c, lo, hi) {
+    if (e.hidden || SEC_HIDDEN[e.category] || eEq(e) > c.eq) return false;
+    var l = eLv(e); if (l < lo || l > hi) return false;
+    var n = e.name || '';
+    if (c.noJump && (eIn(e, [ER.plyo, ER.pb]) || /jump|hop|depth drop|bound|skip/i.test(n)) && !/hold|stick/i.test(n)) return false;
+    if (c.noPlyoPush && /plyo/i.test(n)) return false;
+    if (c.noFloor && /roll|bear|crawl|plank|samurai|seiza|floor|kneeling|frog/i.test(n)) return false;
+    return true;
+  }
+  /* Pick n moves from rows, widening the level only if the row has nothing at their level. Safety and equipment never widen. */
+  function ePick(rows, n, rx, c, seed, used, lvOverride) {
+    var lib = S.data.library || [], tries = lvOverride ? [lvOverride] : [[c.lo, c.hi], [0, c.hi], [0, Math.min(2, c.hi + 1)]], out = [];
+    for (var t = 0; t < tries.length && out.length < n; t++) {
+      var pool = lib.filter(function (e) { return !used[e.id] && eIn(e, rows) && eOk(e, c, tries[t][0], tries[t][1]); });
+      if (rx) { var pref = pool.filter(function (e) { return rx.test(e.name || ''); }); if (pref.length) pool = pref.concat(eShuffle(pool.filter(function (e) { return pref.indexOf(e) < 0; }), seed + 'x')); }
+      var picks = rx ? pool : eShuffle(pool, seed);
+      if (rx && picks.length) { var head = eShuffle(picks.filter(function (e) { return rx.test(e.name || ''); }), seed); picks = head.concat(picks.filter(function (e) { return head.indexOf(e) < 0; })); }
+      for (var i = 0; i < picks.length && out.length < n; i++) { out.push(picks[i]); used[picks[i].id] = 1; }
+    }
+    return out;
+  }
+  function eSplit(a) {
+    var days = +a.days || 3, sp = ((ESPLIT[a.goal] || ESPLIT.healthy)[days] || ESPLIT.healthy[3]).slice(), adds = a.adds || [];
+    function swapLast(cands, to) { for (var i = sp.length - 1; i > 0; i--) if (cands.indexOf(sp[i]) > -1) { sp[i] = to; return true; } return false; }
+    if (days >= 3) {
+      if (adds.indexOf('athletic') > -1 && !sp.some(function (d) { return /Explosive/.test(d); })) swapLast(['Upper Strength', 'Full Body Strength', 'Strength + Flow', 'Rotation & Core', 'Pull Day', 'Mobility & Flow', 'Get Moving'], 'Explosive Upper');
+      if (adds.indexOf('mobility') > -1 && sp.indexOf('Mobility & Flow') < 0) swapLast(['Upper Strength', 'Full Body Strength', 'Rotation & Core', 'Conditioning', 'Speed & Conditioning', 'Pull Day'], 'Mobility & Flow');
+      if (adds.indexOf('muscle') > -1) { var need = ['Push Day', 'Athletic Leg Day', 'Pull Day'].filter(function (d) { return sp.indexOf(d) < 0; })[0] || 'Full Body Strength'; swapLast(['Conditioning', 'Mobility & Flow', 'Get Moving', 'Rotation & Core', 'Speed & Conditioning'], need); }
+    }
+    var fl = (a.checks || {}).floor;
+    if ((fl === 'no' || fl === 'some') && sp.indexOf('Get Moving') < 0) sp[sp.length > 1 ? 1 : 0] = 'Get Moving';
+    var sw = (S.data.eplan && S.data.eplan.swaps) || {};
+    Object.keys(sw).forEach(function (i) { if (sp[i] !== undefined && EDAYS[sw[i]]) sp[i] = sw[i]; });
+    return sp;
+  }
+  function eRx(x) { var ds = String(x || '').match(/\d+/g); return ds ? ds : null; }
+  /* Build one workout. k = which workout in their sequence (0, 1, 2...). */
+  function eWorkout(k, restDay) {
+    var a = eAns(); if (!a) return null;
+    var p = S.data.eplan, c = eCtx(a), sp = eSplit(a), name = restDay ? 'Rest day' : sp[k % sp.length];
+    var cycle = Math.floor(Math.max(0, eDaysBetween(p.start_date || TODAY, TODAY)) / 28), occ = Math.floor(k / sp.length);
+    var seed = (S.session ? S.session.user.id : 'x') + '|' + cycle + '|' + name + '|' + (restDay ? TODAY : (k % sp.length)), used = {}, warm = [], main = [], fin = [];
+    var feetStaple = (S.data.library || []).filter(function (e) { return /towel curl|marble (walk|swing)/i.test(e.name || '') && eOk(e, c, 0, 2); });
+    if (feetStaple.length) { var fs = feetStaple[(k + cycle) % feetStaple.length]; warm.push(fs); used[fs.id] = 1; }
+    if (restDay) {
+      warm = warm.concat(ePick([ER.flow, ER.mbs, ER.gm], 2, null, c, seed + 'r1', used, [0, 0]));
+      warm = warm.concat(ePick([ER.feet, ER.hips], 2, /iso|hold|seiza|samurai/i, c, seed + 'r2', used, [0, 0]));
+      return { name: name, em: '🌿', warm: warm, main: [], fin: [], rest: true };
+    }
+    warm = warm.concat(ePick([ER.gm, ER.flow], 1, null, c, seed + 'w', used, [0, 0]));
+    var fk = Object.keys(c.flags).filter(function (x) { return EFIX[x]; });
+    fk = eShuffle(fk, seed + 'f' + k);
+    fk.slice(0, 3).forEach(function (x, i) { warm = warm.concat(ePick(EFIX[x].rows, 1, EFIX[x].rx || null, c, seed + 'fx' + i, used, [0, Math.min(1, c.hi)])); });
+    var adds = a.adds || [];
+    if ((+a.days || 3) === 2 && adds.indexOf('mobility') > -1) warm = warm.concat(ePick([ER.feet, ER.hips, ER.flow], 2, null, c, seed + 'm2', used, [0, 0]));
+    (EDAYS[name] || EDAYS['Full Body Strength']).slots.forEach(function (s, i) { main = main.concat(ePick(s[0], s[1], s[2] || null, c, seed + 's' + i + '|' + occ, used)); });
+    if ((+a.days || 3) === 2 && adds.indexOf('athletic') > -1) main = main.concat(ePick([ER.xu, ER.xl, ER.plyo], 1, null, c, seed + 'ath', used));
+    if (adds.indexOf('conditioning') > -1 && (k % sp.length === 0 || k % sp.length === 2)) fin = fin.concat(ePick([ER.cond, ER.foot, ER.ts], 1, null, c, seed + 'cond', used));
+    if (!warm.concat(main, fin).some(function (e) { return /iso|hold/i.test(e.name || ''); })) fin = fin.concat(ePick([ER.feet, ER.hips, ER.legs, ER.mbs], 1, /iso|hold/i, c, seed + 'iso', used, [0, Math.max(1, c.hi)]).filter(function (e) { return /iso|hold/i.test(e.name || ''); }));
+    return { name: name, em: (EDAYS[name] || {}).em || '💪', warm: warm, main: main, fin: fin };
+  }
+  function eLogs(day) { return (S.data.mlogs || {})[day] || {}; }
+  function eDoneOn(day) { var l = eLogs(day); return Object.keys(l).some(function (k) { return k.indexOf('w:') === 0; }); }
+  /* What a given date holds: which workout (rolling missed ones forward) or a rest day. */
+  function eDay(day) {
+    var a = eAns(), p = S.data.eplan; if (!a || !p) return null;
+    var start = p.start_date || TODAY, wk = EWEEK[+a.days] || EWEEK[3];
+    if (day < start) return { rest: true, before: true };
+    var k = 0, d = start, missed = false;
+    while (d < day) {
+      var sched = wk.indexOf(eDate(d).getDay()) > -1, done = eDoneOn(d);
+      if (done) { k++; missed = false; } else if (sched || missed) { missed = true; }
+      d = eAddDays(d, 1);
+    }
+    var todaySched = wk.indexOf(eDate(day).getDay()) > -1;
+    if (eDoneOn(day)) return { k: k, done: true, rolled: false };
+    if (todaySched || (missed && day <= TODAY) || (day === start && k === 0)) return { k: k, rolled: missed, rest: false };
+    return { k: k, rest: true };
+  }
+  function eWeekStrip() {
+    var t = eDate(TODAY), mon = new Date(t); mon.setDate(t.getDate() - ((t.getDay() + 6) % 7));
+    var a = eAns(), wk = EWEEK[+a.days] || EWEEK[3], sp = eSplit(a), kNext = null, out = '';
+    for (var i = 0; i < 7; i++) {
+      var d = new Date(mon); d.setDate(mon.getDate() + i); var s = ymd(d), info, label, cls = '';
+      if (s < TODAY) { info = eDay(s); label = info.before ? '' : info.done ? '✓' : (wk.indexOf(d.getDay()) > -1 ? 'Missed' : 'Rest'); cls = info.done ? ' done' : ''; }
+      else if (s === TODAY) { info = eDay(s); label = info.rest ? 'Rest' : sp[info.k % sp.length]; cls = ' today'; kNext = info.rest || info.done ? info.k + (info.done ? 1 : 0) : info.k + 1; }
+      else { if (wk.indexOf(d.getDay()) > -1) { label = sp[kNext % sp.length]; kNext++; } else label = 'Rest'; }
+      out += '<div class="ewd' + cls + '"><b>' + EDOW[d.getDay()] + '</b><span>' + esc(label || '') + '</span></div>';
+    }
+    return '<div class="eweek">' + out + '</div>';
+  }
+  function eRow(e, day, role) {
+    var on = !!eLogs(day)['x:' + e.id];
+    return '<div class="erow' + (on ? ' on' : '') + '"><button class="echk" data-act="ecx" data-id="' + esc(e.id) + '" aria-label="' + (on ? 'Done' : 'Mark done') + '">' + (on ? '✓' : '') + '</button>' +
+      '<button class="li tap mrow" data-act="openex" data-id="' + esc(e.id) + '"><span class="mthumb">' + thumbImg(e) + '</span><span class="mrtxt"><b>' + esc(e.name) + '</b><br><span class="small muted">' +
+      esc([e.default_sets ? e.default_sets + ' × ' + (e.default_reps || '') : '', role].filter(Boolean).join(' · ')) + '</span></span></button></div>';
+  }
+  function eMinutes(w) { return 5 + w.warm.length * 2 + w.main.length * 6 + w.fin.length * 4; }
+  function elitePlan() {
+    var a = eAns();
+    if (!a) return '<div class="mhero"><p class="label">Elite Complex</p><h2>Let\'s build your plan</h2><p class="muted">Answer a few quick questions (about 2 minutes) and the app builds your week: your training days, your exercises, and what to work on first.</p></div>' +
+      '<button class="btn block" data-act="equiz">Start the quiz</button>';
+    var p = S.data.eplan, info = eDay(TODAY), w = info.rest && !info.done ? eWorkout(info.k, true) : eWorkout(info.k, false);
+    var weekN = Math.floor(Math.max(0, eDaysBetween(p.start_date, TODAY)) % 28 / 7) + 1, chk = '';
+    var since = eDaysBetween(p.last_check || p.start_date, TODAY);
+    if (since >= 14) chk = '<div class="card"><p class="label">2-week check</p><p style="margin:0 0 10px">How has your plan felt?</p><div class="cats wrap"><button class="cat" data-act="elevel" data-v="1">Too easy</button><button class="cat" data-act="elevel" data-v="0">About right</button><button class="cat" data-act="elevel" data-v="-1">Too hard</button></div></div>';
+    var head = info.done ? '<div class="mhero"><p class="label">Today · done ✓</p><h2>' + esc(eSplit(a)[info.k % eSplit(a).length]) + '</h2><p class="muted">Nice work. Hit your food habits and rest up.</p></div>'
+      : w.rest ? '<div class="mhero"><p class="label">Today</p><h2>Rest day 🌿</h2><p class="muted">Optional 10-minute flow below, then hit your food habits.</p></div>'
+      : '<div class="mhero"><p class="label">Today' + (info.rolled ? ' · moved from your last missed day' : '') + '</p><h2>' + esc(w.name) + ' ' + w.em + '</h2><p class="muted">' + (w.warm.length + w.main.length + w.fin.length) + ' exercises · about ' + eMinutes(w) + ' min · Week ' + weekN + ' of 4: ' + (weekN <= 2 ? 'use the low end of each range' : 'push to the high end of each range') + '</p></div>';
+    var list = '';
+    if (!info.done) {
+      if (w.warm.length) list += '<p class="label" style="margin-top:14px">' + (w.rest ? 'Optional flow' : 'Warm-up') + '</p><div class="list">' + w.warm.map(function (e) { return eRow(e, TODAY, ''); }).join('') + '</div>';
+      if (w.main.length) list += '<p class="label" style="margin-top:14px">Workout</p><div class="list">' + w.main.map(function (e) { return eRow(e, TODAY, ''); }).join('') + '</div>';
+      if (w.fin.length) list += '<p class="label" style="margin-top:14px">Finisher</p><div class="list">' + w.fin.map(function (e) { return eRow(e, TODAY, ''); }).join('') + '</div>';
+      if (!w.rest) list += '<button class="btn block" data-act="edone" data-v="' + esc(w.name) + '" style="margin-top:16px">Finish workout ✓</button>';
+    }
+    return head + chk + eWeekStrip() + list +
+      '<div class="row" style="gap:10px;margin-top:16px"><button class="btn ghost" data-act="eplanview" style="flex:1">Your plan</button><button class="btn ghost" data-act="equiz" style="flex:1">Retake quiz</button></div>';
+  }
+  function eReason(a) {
+    var f = eFlags(a), bits = [];
+    if (f.floor) bits.push('Get Moving days to build up your base');
+    if (f.knees || f.glutes || f.p_knees) bits.push('foot-to-glute and hip work in your warm-ups');
+    if (f.flat || f.p_feet) bits.push('foot strength every session');
+    if (f.feetout || f.squat || f.p_hips || f.p_lowback) bits.push('hip and low back work');
+    if (f.overhead || f.p_shoulders || f.p_upper) bits.push('shoulder and spine flow');
+    if (eCtx(a).noJump) bits.push('no high-impact jumps until you\'re ready');
+    return 'Because you want to ' + (EGOAL_WHY[a.goal] || 'get stronger') + ' and ' + (ESTART_WHY[a.start] || 'you\'re ready to start') + ', you train ' + a.days + ' days a week' + (bits.length ? ', with ' + bits.join(', ') : '') + '.';
+  }
+  function elitePlanView() {
+    var a = eAns(); if (!a) return elitePlan();
+    var sp = eSplit(a), wk = EWEEK[+a.days] || EWEEK[3], sel = S.eSwapI;
+    return '<div><p class="label">Your plan</p><h2>Your week</h2><p class="muted">' + esc(eReason(a)) + '</p></div>' +
+      '<div class="list">' + sp.map(function (d, i) {
+        return '<div class="li"><span><b>Day ' + (i + 1) + ' · ' + esc(d) + '</b></span><button class="chip" data-act="eswapi" data-v="' + i + '" style="cursor:pointer">Swap</button></div>' +
+          (sel === i ? '<div class="cats wrap" style="padding:8px 0">' + Object.keys(EDAYS).filter(function (x) { return x !== d; }).map(function (x) { return '<button class="cat" data-act="eswap" data-i="' + i + '" data-v="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>' : '');
+      }).join('') + '</div>' +
+      '<p class="small muted">Your training days: ' + wk.map(function (x) { return EDOW[x]; }).join(', ') + '. Days 1 to ' + sp.length + ' repeat in order. Other days are rest days with an optional 10-minute flow. Missed workouts move to the next day. Every 4 weeks you get fresh exercises.</p>' +
+      (Object.keys((S.data.eplan || {}).swaps || {}).length ? '<button class="btn ghost block" data-act="eswapreset">Undo my swaps</button>' : '') +
+      '<div class="card"><p class="label">Morning plan time</p><div class="row" style="gap:10px"><input id="eqtime2" type="time" value="' + esc((S.data.eplan || {}).notify_time || '07:00') + '"><button class="btn" data-act="etime">Save</button></div></div>';
+  }
+  function eChips(name, opts, multi, cur) {
+    return '<div class="cats wrap">' + opts.map(function (o) {
+      var on = multi ? (cur || []).indexOf(o[0]) > -1 : String(cur) === String(o[0]);
+      return '<button type="button" class="cat' + (on ? ' on' : '') + '" data-act="eqset" data-k="' + name + '" data-v="' + esc(o[0]) + '"' + (multi ? ' data-multi="1"' : '') + '>' + esc(o[1]) + '</button>';
+    }).join('') + '</div>';
+  }
+  function eliteQuiz() {
+    var a = S.eq = S.eq || JSON.parse(JSON.stringify(eAns() || { adds: [], pain: [], checks: {}, equip: 'gym', days: '3', time: '07:00' }));
+    a.checks = a.checks || {};
+    var q = function (n, t, body, help) { return '<div class="card"><p class="label">' + n + '</p><h3 style="margin:2px 0 8px">' + t + '</h3>' + (help ? '<p class="small muted" style="margin:0 0 8px">' + help + '</p>' : '') + body + '</div>'; };
+    return '<div><p class="label">Elite Complex</p><h2>Build your plan</h2><p class="muted">Answer honestly. There are no wrong answers, just your starting point.</p></div>' +
+      q('1 of 8', 'What\'s your main goal?', eChips('goal', EZ.goal, false, a.goal)) +
+      q('2 of 8', 'Where are you starting from?', eChips('start', EZ.start, false, a.start)) +
+      q('3 of 8', 'Want to add anything?', eChips('adds', EZ.adds, true, a.adds), 'Pick any, or none.') +
+      q('4 of 8', 'Quick movement check', EZ_CHECKS.map(function (c) {
+        return '<div style="margin:0 0 12px"><p style="margin:0 0 6px">' + esc(c[1]) + '</p><div class="cats wrap">' + [['yes', 'Yes'], ['some', 'Somewhat'], ['no', c[2] ? 'No' : 'Not yet']].map(function (o) {
+          return '<button type="button" class="cat' + (a.checks[c[0]] === o[0] ? ' on' : '') + '" data-act="eqchk" data-k="' + c[0] + '" data-v="' + o[0] + '">' + o[1] + '</button>';
+        }).join('') + '</div></div>';
+      }).join(''), 'This tells the app what to work on first.') +
+      q('5 of 8', 'How many days a week can you train?', eChips('days', EZ.days, false, a.days)) +
+      q('6 of 8', 'What equipment do you have?', eChips('equip', EZ.equip, false, a.equip)) +
+      q('7 of 8', 'Any pain or stiff areas?', eChips('pain', EZ.pain, true, a.pain), 'Pick any, or none. Your warm-ups will target them.') +
+      q('8 of 8', 'What time should your plan show up each morning?', '<input id="eqtime" type="time" value="' + esc(a.time || '07:00') + '">') +
+      '<button class="btn block" data-act="eqsave">Build my plan</button><p class="small muted" style="text-align:center">General fitness guidance, not medical advice. If you have an injury or health condition, check with your doctor first.</p>';
+  }
+  function eliteFood() {
+    var H = (S.data.ehabits || []).filter(function (h) { return !h.hidden; }), L = eLogs(TODAY), n = H.filter(function (h) { return L['h:' + h.id]; }).length;
+    var arts = (S.data.learn || []).filter(function (x) { return x.section === 'food' && !x.hidden; });
+    return '<div class="mhero"><p class="label">Food</p><h2>Training is half. Food is the other half.</h2><p class="muted">Check off today\'s habits. ' + n + ' of ' + H.length + ' done.</p></div>' +
+      '<div class="list">' + H.map(function (h) {
+        var on = !!L['h:' + h.id];
+        return '<div class="erow' + (on ? ' on' : '') + '"><button class="echk" data-act="ehab" data-id="' + h.id + '">' + (on ? '✓' : '') + '</button><div class="li" style="flex:1"><span><b>' + esc(h.label) + '</b>' + (h.detail ? '<br><span class="small muted">' + esc(h.detail) + '</span>' : '') + '</span></div></div>';
+      }).join('') + '</div>' +
+      (arts.length ? '<p class="label" style="margin-top:18px">Food guides</p><div class="arts">' + arts.map(function (x, i) {
+        return '<button class="art" data-act="openart" data-id="' + esc(x.id) + '"><span class="artn">' + String(i + 1).padStart(2, '0') + '</span><span class="artt"><b>' + esc(x.title) + '</b>' + (x.blurb ? '<span>' + esc(x.blurb) + '</span>' : '') + '</span><span class="arta" aria-hidden="true">→</span></button>';
+      }).join('') + '</div>' : '') +
+      '<p class="small muted">General guidance, not medical advice. If you have a health condition, work with your doctor alongside these habits.</p>';
+  }
+  async function loadElite() {
+    var D = S.data;
+    try { S.tier = await q(sb.rpc('my_tier')); } catch (e) { S.tier = S.access ? 'library' : 'none'; }
+    if (S.tier !== 'elite') return;
+    var uid = S.session.user.id;
+    try { D.eplan = await q(sb.from('member_plans').select('*').eq('user_id', uid).maybeSingle()); } catch (e) { D.eplan = null; }
+    try { D.ehabits = await q(sb.from('elite_habits').select('*').order('sort')); } catch (e) { D.ehabits = []; }
+    D.mlogs = {};
+    try { (await q(sb.from('member_logs').select('day,item').eq('user_id', uid).gte('day', eAddDays(TODAY, -120)))).forEach(function (r) { (D.mlogs[r.day] = D.mlogs[r.day] || {})[r.item] = 1; }); } catch (e) { console.warn(e); }
+    eNotify();
+  }
+  function isElite() { return S.tier === 'elite' && !(S.role === 'coach' && !S.asElite); }
+  async function eLog(item, on) {
+    var D = S.data, uid = S.session.user.id; (D.mlogs[TODAY] = D.mlogs[TODAY] || {});
+    if (on) D.mlogs[TODAY][item] = 1; else delete D.mlogs[TODAY][item];
+    draw();
+    try {
+      if (on) await q(sb.from('member_logs').upsert({ user_id: uid, day: TODAY, item: item }));
+      else await q(sb.from('member_logs').delete().eq('user_id', uid).eq('day', TODAY).eq('item', item));
+    } catch (e) { console.warn(e); toastLite('Didn\'t save. Check your connection.'); }
+  }
+  async function eSavePlan(patch) {
+    var uid = S.session.user.id, row = Object.assign({ user_id: uid }, S.data.eplan || {}, patch, { updated_at: new Date().toISOString() });
+    S.data.eplan = row; draw();
+    try { await q(sb.from('member_plans').upsert(row)); } catch (e) { console.warn(e); toastLite('Didn\'t save. Check your connection.'); }
+    eNotify();
+  }
+  /* Morning plan + evening habit reminders, scheduled on the phone for the next 14 days. */
+  async function eNotify(askPermission) {
+    var LN = IS_NATIVE && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+    if (!LN || !eAns()) return;
+    try {
+      var perm = await LN.checkPermissions();
+      if (perm.display !== 'granted') { if (!askPermission) return; perm = await LN.requestPermissions(); if (perm.display !== 'granted') return; }
+      var pend = await LN.getPending(); if (pend.notifications && pend.notifications.length) await LN.cancel({ notifications: pend.notifications.filter(function (n) { return n.id >= 7000 && n.id < 7100; }).map(function (n) { return { id: n.id }; }) });
+      var a = eAns(), sp = eSplit(a), wk = EWEEK[+a.days] || EWEEK[3], t = String((S.data.eplan || {}).notify_time || a.time || '07:00').split(':'), list = [], info = eDay(TODAY), k = info.done ? info.k + 1 : info.k;
+      var H = (S.data.ehabits || []).filter(function (h) { return !h.hidden; }), habitsDone = H.length && H.every(function (h) { return eLogs(TODAY)['h:' + h.id]; });
+      for (var i = 0; i < 14; i++) {
+        var day = eAddDays(TODAY, i), d = eDate(day), train, label, rolled = false;
+        if (i === 0) { train = !info.rest && !info.done; rolled = !!info.rolled; } else train = wk.indexOf(d.getDay()) > -1;
+        label = train ? sp[k % sp.length] : null;
+        var w = train ? eWorkout(k, false) : null;
+        if (train) k++;
+        var at = new Date(d); at.setHours(+t[0] || 7, +t[1] || 0, 0, 0);
+        if (at > new Date()) list.push({ id: 7000 + i, title: train ? 'Today is ' + label + ' ' + ((EDAYS[label] || {}).em || '') : 'Rest day 🌿', body: train ? (rolled ? 'Moved from your missed day. ' : '') + (w ? (w.warm.length + w.main.length + w.fin.length) + ' exercises · about ' + eMinutes(w) + ' min' : 'Open the app for today\'s workout') : '10-minute flow if you want it, and hit your food habits.', schedule: { at: at, allowWhileIdle: true } });
+        var ev = new Date(d); ev.setHours(19, 0, 0, 0);
+        if (ev > new Date() && !(i === 0 && habitsDone)) list.push({ id: 7050 + i, title: 'Food habits 🥩', body: 'Mark off today\'s eating habits.', schedule: { at: ev, allowWhileIdle: true } });
+      }
+      if (list.length) await LN.schedule({ notifications: list });
+    } catch (e) { console.warn('notifications', e); }
+  }
+  async function eliteAct(d, t) {
+    var D = S.data;
+    switch (d.act) {
+      case 'equiz': S.eq = null; S.sub = 'equiz'; window.scrollTo(0, 0); draw(); return true;
+      case 'eqset': { var a = S.eq; if (d.multi) { var arr = a[d.k] = a[d.k] || []; var ix = arr.indexOf(d.v); if (ix > -1) arr.splice(ix, 1); else arr.push(d.v); } else a[d.k] = d.v; var y = window.scrollY; draw(); window.scrollTo(0, y); return true; }
+      case 'eqchk': { S.eq.checks[d.k] = d.v; var y2 = window.scrollY; draw(); window.scrollTo(0, y2); return true; }
+      case 'eqsave': {
+        var a2 = S.eq, tm = document.getElementById('eqtime'); a2.time = tm && tm.value || '07:00';
+        var miss = !a2.goal ? 'your main goal' : !a2.start ? 'where you\'re starting from' : !a2.days ? 'how many days' : !a2.equip ? 'your equipment' : EZ_CHECKS.filter(function (c) { return !a2.checks[c[0]]; }).length ? 'every movement check question' : '';
+        if (miss) { toastLite('Please answer ' + miss + '.'); return true; }
+        S.sub = null; S.tab = 'plan'; S.eSwapI = null;
+        await eSavePlan({ answers: a2, swaps: {}, start_date: TODAY, level_shift: 0, last_check: TODAY, notify_time: a2.time });
+        window.scrollTo(0, 0); toastLite('Your plan is ready.'); eNotify(true); return true;
+      }
+      case 'ecx': { var k1 = 'x:' + d.id; await eLog(k1, !eLogs(TODAY)[k1]); return true; }
+      case 'ehab': { var k2 = 'h:' + d.id; await eLog(k2, !eLogs(TODAY)[k2]); eNotify(); return true; }
+      case 'edone': { await eLog('w:' + d.v, true); toastLite('Workout done. Nice work.'); eNotify(); return true; }
+      case 'eplanview': S.sub = 'eplan'; S.eSwapI = null; window.scrollTo(0, 0); draw(); return true;
+      case 'eswapi': S.eSwapI = S.eSwapI === +d.v ? null : +d.v; draw(); return true;
+      case 'eswap': { var sw = Object.assign({}, (D.eplan && D.eplan.swaps) || {}); sw[d.i] = d.v; S.eSwapI = null; await eSavePlan({ swaps: sw }); return true; }
+      case 'eswapreset': await eSavePlan({ swaps: {} }); return true;
+      case 'etime': { var t2 = document.getElementById('eqtime2'); await eSavePlan({ notify_time: t2 && t2.value || '07:00' }); toastLite('Saved.'); return true; }
+      case 'elevel': { var v = +d.v, cur = (D.eplan && D.eplan.level_shift) || 0; await eSavePlan({ level_shift: Math.max(-2, Math.min(2, cur + v)), last_check: TODAY }); toastLite(v > 0 ? 'Leveled up. Tougher moves start now.' : v < 0 ? 'Dialed back. Easier versions start now.' : 'Great, keep going.'); return true; }
+      case 'aselite': S.asMember = true; S.asElite = true; S.tier = 'elite'; S.tab = 'plan'; S.sub = null; await loadElite(); window.scrollTo(0, 0); draw(); return true;
+    }
+    return false;
+  }
+  var ELITE_TABS = [['plan', 'Plan', 'train'], ['library', 'Library', 'lib'], ['food', 'Food', 'food'], ['learn', 'Learn', 'learn'], ['me', 'Account', 'me']];
   /* Remember where you were (page + each sideways row) when you go deeper, and put you back there on Back. */
   function scrSave() { var h = [].map.call(document.querySelectorAll('.hscroll'), function (x) { return x.scrollLeft; }); (S.scr = S.scr || []).push({ y: window.scrollY, h: h }); if (S.scr.length > 20) S.scr.shift(); }
   function scrBack() {
@@ -1263,14 +1621,14 @@
     if (!S.session) { root.innerHTML = loginScreen() + toastHtml(); return; }
     var isCoach = S.role === 'coach' && !S.asMember, body;
     var member = !isCoach && (S.asMember || !S.data.client);
-    if (member) body = (S.asMember ? '<div class="card" style="background:var(--ink);color:#fff;border-color:var(--ink)"><div class="row"><p class="small" style="margin:0">Member preview: this is what Library members see.</p><button class="chip" data-act="exitmember" style="cursor:pointer;background:#fff">Exit</button></div></div>' : '') + (!S.access && !S.asMember ? paywall() : S.sub === 'ex' ? exDetail(S.subId) : S.sub === 'fam' ? famView(S.subId) : S.sub === 'art' ? artView(S.subId) : ({ library: memberLibrary, learn: learnList, saved: savedView, me: memberMe })[S.tab]());
+    if (member) body = (S.asMember ? '<div class="card" style="background:var(--ink);color:#fff;border-color:var(--ink)"><div class="row"><p class="small" style="margin:0">' + (S.asElite ? 'Elite preview: this is what Elite Complex members see (your own plan, for testing).' : 'Member preview: this is what Library members see.') + '</p><button class="chip" data-act="exitmember" style="cursor:pointer;background:#fff">Exit</button></div></div>' : '') + (!S.access && !S.asMember ? paywall() : S.sub === 'ex' ? exDetail(S.subId) : S.sub === 'fam' ? famView(S.subId) : S.sub === 'art' ? artView(S.subId) : S.sub === 'equiz' && isElite() ? eliteQuiz() : S.sub === 'eplan' && isElite() ? elitePlanView() : (({ library: memberLibrary, learn: learnList, saved: savedView, me: memberMe, plan: isElite() ? elitePlan : memberLibrary, food: isElite() ? eliteFood : memberLibrary })[S.tab] || memberLibrary)());
     else if (!isCoach) body = S.sub === 'ex' ? exDetail(S.subId) : S.sub === 'fam' ? famView(S.subId) : S.sub === 'workout' ? workoutDetail(S.subId) : S.sub === 'checkin' ? checkinScreen() : S.sub === 'addfood' ? addFood() :
       ({ today: clientToday, train: clientTrain, library: memberLibrary, food: function () { return hasFood() ? clientFood() : clientToday(); }, chat: function () { return chatView(S.data.messages, false, S.data.client.id); }, me: clientMe })[S.tab]();
     else body = S.sub === 'client' ? coachClient() : S.sub === 'addclient' ? '<div><p class="label">New client</p><h2>Add client</h2></div>' + clientForm(null) :
       S.sub === 'ptedit' ? ptEditor() : S.sub === 'assign' ? assignScreen() : S.sub === 'libedit' ? libForm() : S.sub === 'libimport' ? importScreen() : S.sub === 'secedit' ? sectionEditor() : S.sub === 'qsort' ? quickSort() : S.sub === 'rsort' ? rowSort() : S.sub === 'covers' ? coverFix() : S.sub === 'learnedit' ? learnEditor() : S.sub === 'artedit' ? artForm() : S.sub === 'foodedit' ? foodForm() : S.sub === 'foodimport' ? foodImportScreen() : S.sub === 'tpledit' ? templateEditor() :
       ({ today: coachToday, clients: coachClients, library: coachLibrary, schedule: coachSchedule, inbox: coachInbox })[S.tab]();
     var back = !!S.sub || (isCoach && S.tab === 'inbox' && S.chatWith) || (!isCoach && S.tab === 'library' && !S.mQ && (S.mGoal || S.mRow));
-    var tabs = isCoach ? COACH_TABS : member ? MEMBER_TABS : (hasFood() ? CLIENT_TABS : CLIENT_TABS.filter(function (t) { return t[0] !== 'food'; })), showTabs = isCoach || S.data.client || (member && (S.access || S.asMember));
+    var tabs = isCoach ? COACH_TABS : member ? (isElite() ? ELITE_TABS : MEMBER_TABS) : (hasFood() ? CLIENT_TABS : CLIENT_TABS.filter(function (t) { return t[0] !== 'food'; })), showTabs = isCoach || S.data.client || (member && (S.access || S.asMember));
     root.innerHTML = '<header class="top">' + (back ? '<button class="back" data-act="back">← Back</button>' : MARK) + '<h1>' + esc(title()) + '</h1></header>' +
       '<main class="screen">' + body + '</main>' +
       (showTabs ? '<nav class="tabs' + (tabs.length === 4 ? ' four' : tabs.length === 3 ? ' three' : tabs.length === 6 ? ' six' : '') + '" aria-label="Main">' + tabs.map(function (t) {
@@ -1348,6 +1706,7 @@
       if (d.go) { S.sub = d.go; S.subId = d.id; if (d.go === 'checkin') { var tc = D.todayCheckin; S.ck = tc ? { weight: tc.weight, sleep: tc.sleep, energy: tc.energy, soreness: tc.soreness, stress: tc.stress, note: tc.note } : {}; } window.scrollTo(0, 0); return draw(); }
       if (d.client) { S.sub = 'client'; S.ctab = 'overview'; D.detail = null; draw(); await loadDetail(d.client); window.scrollTo(0, 0); return draw(); }
       if (d.ct) { S.ctab = d.ct; return draw(); }
+      if (d.act && /^e[a-z]|^aselite$/.test(d.act) && await eliteAct(d, t)) return;
       switch (d.act) {
         case 'back': if (S.sub === 'artedit') S.sub = 'learnedit'; else if (S.sub === 'ex' && S.famBack) { S.sub = 'fam'; S.subId = S.famBack; S.famBack = null; } else if (S.sub) S.sub = null; else if (S.mRow) S.mRow = null; else if (S.mGoal) S.mGoal = null; else S.chatWith = null; return scrBack();
         case 'signout': await sb.auth.signOut(); S.session = null; S.linkSent = null; return draw();
@@ -1537,7 +1896,7 @@
           return toast('Client deleted.');
         }
         case 'asmember': S.asMember = true; S.tab = 'library'; S.sub = null; S.mSec = null; S.mQ = ''; S.data.favs = S.data.favs || {}; window.scrollTo(0, 0); return draw();
-        case 'exitmember': S.asMember = false; S.tab = 'library'; S.sub = null; window.scrollTo(0, 0); return draw();
+        case 'exitmember': S.asMember = false; S.asElite = false; S.tab = 'library'; S.sub = null; window.scrollTo(0, 0); return draw();
         case 'delacct': S.confirmDel = true; return draw();
         case 'delcancel': S.confirmDel = false; return draw();
         case 'delconfirm': {

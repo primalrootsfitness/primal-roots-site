@@ -311,3 +311,16 @@ body.mtheme .art{background:#14120E}
 .fthumb img.c-whole:not(.tall),.mthumb img.c-whole:not(.tall),.rsimg img.c-whole:not(.tall),.cp img.c-whole:not(.tall){transform:none;object-fit:contain;background:#0c0c0a}
 .cvbig{max-width:300px;margin:12px auto}
 .rsgrid .fthumb{border-radius:10px}
+
+/* Elite Complex */
+.eweek{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:14px 0 4px}
+.ewd{display:grid;gap:4px;text-align:center;padding:8px 2px;border:1px solid var(--rule);border-radius:10px;min-height:64px;align-content:start}
+.ewd b{font:600 10px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+.ewd span{font-size:10px;line-height:1.2;word-break:break-word}
+.ewd.today{border-color:var(--rust);box-shadow:inset 0 0 0 1px var(--rust)}
+.ewd.done{opacity:.6}
+.erow{display:flex;align-items:center;gap:10px}
+.erow .mrow{flex:1;min-width:0}
+.echk{flex:0 0 30px;width:30px;height:30px;border-radius:50%;border:2px solid var(--rule);background:transparent;color:#fff;font-weight:700;display:grid;place-items:center;cursor:pointer}
+.erow.on .echk{background:var(--rust);border-color:var(--rust)}
+.erow.on .mrtxt b{text-decoration:line-through;opacity:.6}

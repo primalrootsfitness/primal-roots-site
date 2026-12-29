@@ -16,6 +16,17 @@ function periodEnd(sub: any): string | null {
   return t ? new Date(t * 1000).toISOString() : null;
 }
 
+// Which tier a subscription unlocks. Elite Complex is the $35/mo price (any price of $30/mo or more counts as Elite).
+// A product or price can also say it directly with metadata tier = elite or tier = library.
+function tierOf(sub: any): string {
+  const price = sub.items?.data?.[0]?.price;
+  const meta = price?.metadata?.tier ?? (typeof price?.product === 'object' ? price.product?.metadata?.tier : undefined);
+  if (meta === 'elite' || meta === 'library') return meta;
+  const cents = price?.unit_amount ?? 0;
+  const monthly = price?.recurring?.interval === 'year' ? cents / 12 : cents;
+  return monthly >= 3000 ? 'elite' : 'library';
+}
+
 async function save(email: string, sub: any, deleted = false) {
   email = email.trim().toLowerCase();
   if (!email) return;
@@ -25,6 +36,7 @@ async function save(email: string, sub: any, deleted = false) {
     stripe_customer_id: typeof sub.customer === 'string' ? sub.customer : sub.customer?.id,
     stripe_subscription_id: sub.id,
     current_period_end: periodEnd(sub),
+    tier: tierOf(sub),
     updated_at: new Date().toISOString(),
   });
   if (error) throw error;

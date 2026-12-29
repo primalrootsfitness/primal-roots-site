@@ -27,8 +27,8 @@
 </div></section>
 <section class="section appshots"><div class="wrap"><p class="label">See inside</p><h2>What the app looks like</h2><p class="small" style="margin-top:6px">Swipe to look around. Pick a goal, open a row, and every exercise has a video, sets, reps and coaching cues.</p></div><div class="shotrow" tabindex="0" aria-label="App screenshots"><img src="media/app/1.jpg" alt="Library home: pick a goal" loading="lazy" width="540" height="1170"><img src="media/app/2.jpg" alt="Build Muscle and Power goals" loading="lazy" width="540" height="1170"><img src="media/app/3.jpg" alt="Jump Higher and Get Faster goals" loading="lazy" width="540" height="1170"><img src="media/app/4.jpg" alt="Move Better goal page" loading="lazy" width="540" height="1170"><img src="media/app/5.jpg" alt="Power rows" loading="lazy" width="540" height="1170"><img src="media/app/6.jpg" alt="Exercise video" loading="lazy" width="540" height="1170"><img src="media/app/7.jpg" alt="Sets, reps and coaching cues" loading="lazy" width="540" height="1170"><img src="media/app/8.jpg" alt="Learn articles" loading="lazy" width="540" height="1170"></div><div class="wrap"><a class="btn" href="https://apps.apple.com/app/id6850911068" style="margin-top:18px">Download on the App Store</a><p class="note" style="margin-top:8px">Join below first, then sign in to the app with the same email.</p></div></section>
 <section class="section"><div class="wrap">
-<div class="tiers" style="grid-template-columns:minmax(0,560px)">
-<article class="tier feat"><span class="tag">One membership · Everything included</span><h3>The Library</h3><p class="sub">Every goal, every exercise, every update.</p>
+<div class="tiers" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))">
+<article class="tier"><span class="tag">Train on your own</span><h3>The Library</h3><p class="sub">Every goal, every exercise, every update.</p>
 <ul class="incl">
 <li>Get Moving: easy, low-impact moves for total beginners and anyone carrying extra weight</li><li>Move Better: feet, foot-to-glute, hips, low back and flow</li><li>Build Muscle: push, pull, legs and glutes</li><li>Power: rotation, throws, slams, explosive upper and lower body, landmine, mace and core</li><li>Jump Higher</li><li>Get Faster</li>
 </ul>
@@ -36,7 +36,14 @@
 <div class="total"><span class="what">Per month</span><span class="amt">$15</span></div>
 <a class="btn" id="joinbtn" href="mailto:wade@primalroots.fit?subject=Primal%20Roots%20Library">Join now</a>
 <p class="note" style="margin-top:10px">Cancel anytime. Billed monthly until you cancel.</p></article>
-<article class="tier"><span class="tag">Coming soon</span><h3>Structured</h3><p class="sub">A plan built for you.</p><p class="deal">Take a quick quiz and get a program picked for your goal and level, with exactly what to do each day.</p><div class="total"><span class="what">Per month</span><span class="amt">$29</span></div></article>
+<article class="tier feat" id="elite"><span class="tag">A plan built for you</span><h3>Elite Complex</h3><p class="sub">Everything in the Library, plus your own program and food habits.</p>
+<ul class="incl">
+<li>A 2-minute quiz: your goal, your starting point, a movement check and any pain areas</li><li>Your week built for you: named training days like Push Day, Athletic Leg Day or Get Moving, with rest days</li><li>Today's workout with videos and check-offs, and missed workouts move to the next day</li><li>Warm-ups that target what your movement check found: feet, knees, hips, low back, shoulders</li><li>Food habits to check off daily, meal ideas and a shopping list</li><li>A reminder each morning with today's plan</li><li>Fresh exercises every 4 weeks, and your level moves up as you get stronger</li>
+</ul>
+<p class="deal">Training is half the equation. What you eat is the other half. Elite Complex covers both.</p>
+<div class="total"><span class="what">Per month</span><span class="amt">$35</span></div>
+<a class="btn" id="elitebtn" href="mailto:wade@primalroots.fit?subject=Elite%20Complex">Join Elite Complex</a>
+<p class="note" style="margin-top:10px">Cancel anytime. Already in the Library? Switch plans with the <span class="managelink">manage link</span>.</p></article>
 </div>
 </div></section>
 <section class="section tint"><div class="wrap">
@@ -57,9 +64,13 @@
 /* Paste the Stripe Payment Link and the Stripe customer portal link here. */
 var STRIPE_PAYMENT_LINK = 'https://buy.stripe.com/5kQ6oA3oD4Qq8ZV5LjaVa00';
 var STRIPE_PORTAL_LINK = 'https://billing.stripe.com/p/login/5kQ6oA3oD4Qq8ZV5LjaVa00';
+var STRIPE_ELITE_LINK = ''; /* paste the $35 Elite Complex Payment Link here */
 (function () {
   var j = document.getElementById('joinbtn');
   if (STRIPE_PAYMENT_LINK) j.href = STRIPE_PAYMENT_LINK; else { j.textContent = 'Opening soon: email to get on the list'; }
+  var el = document.getElementById('elitebtn');
+  if (STRIPE_ELITE_LINK) el.href = STRIPE_ELITE_LINK; else el.textContent = 'Opening soon: email to get on the list';
+  if (STRIPE_PORTAL_LINK) [].forEach.call(document.querySelectorAll('.managelink'), function (m) { m.innerHTML = '<a href="' + STRIPE_PORTAL_LINK + '">manage link</a>'; });
   if (STRIPE_PORTAL_LINK) document.getElementById('manage').innerHTML = '<a href="' + STRIPE_PORTAL_LINK + '">manage link</a>';
   if (/[?&]welcome=1/.test(location.search)) document.getElementById('welcome').hidden = false;
 })();

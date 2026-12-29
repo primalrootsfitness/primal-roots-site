@@ -648,3 +648,6 @@ where not exists (select 1 from public.learn_articles where section = 'food');
 update public.exercise_library
 set places = array_remove(places, 'Build Muscle::Push')
 where name ilike '%curl%' and name not ilike '%towel%' and 'Build Muscle::Push' = any(places);
+
+-- 25) The App Review account sees Elite Complex too, so Apple can review every screen.
+update public.memberships set tier = 'elite' where email = 'appreview@primalroots.fit';

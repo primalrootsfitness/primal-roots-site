@@ -838,7 +838,7 @@
     return { active: ['active', 'trialing', 'past_due'].indexOf(m.status) > -1, status: m.status, end: end };
   }
   function manageLine() {
-    if (IS_NATIVE) return MEMBER.portalUrl ? '<a class="btn ghost block" href="' + esc(MEMBER.portalUrl) + '" target="_blank" rel="noopener">Manage or cancel membership</a><p class="muted small" style="margin-top:6px">Opens your membership on primalroots.fit, where you joined. Sign in there with this same email.</p>' : '<p class="muted small">Your membership is managed on primalroots.fit, where you joined.</p>';
+    if (IS_NATIVE) return '<p class="muted small">Your membership is managed on primalroots.fit, where you joined. To change or cancel it, use the manage link on that page or in any receipt email, and sign in with this same email.</p>';
     return MEMBER.portalUrl ? '<a class="btn ghost block" href="' + esc(MEMBER.portalUrl) + '" target="_blank" rel="noopener">Manage or cancel membership</a>' : '<p class="muted small">To change or cancel your membership, email ' + COACH.email + '.</p>';
   }
   function memberMe() {
@@ -848,7 +848,7 @@
       (ms && ms.end ? '<p class="small muted" style="margin:6px 0 0">' + (ms.active ? 'Renews ' : 'Ended ') + esc(ms.end) + '</p>' : '') + '</div>' +
       (isElite() ? '<div class="card"><div class="row"><p class="label">Plan</p><span class="chip ok">Elite Complex</span></div><div class="row" style="gap:10px;margin-top:8px"><button class="btn ghost" data-tab="saved" style="flex:1">Saved exercises</button><button class="btn ghost" data-act="equiz" style="flex:1">Retake quiz</button></div></div>'
         : !IS_NATIVE && S.tier === 'library' ? '<div class="card"><p class="label">Elite Complex</p><p style="margin:4px 0 10px">Get a plan built for you: a quick quiz, your training days, daily check-offs, food habits and a morning reminder.</p><a class="btn block" href="' + MEMBER.joinUrl + '#elite">See Elite Complex</a></div>' : '') +
-      manageLine() + textCard() +
+      manageLine() + '<a class="card tap" href="mailto:' + COACH.email + '" style="text-decoration:none;color:inherit;display:block"><p class="label">Questions?</p><h3>Email ' + COACH.name + '</h3><p class="small muted" style="margin:4px 0 0">' + COACH.email + '</p></a>' +
       '<button class="btn ghost block" data-act="signout">Sign out</button>' + deleteCard();
   }
   function paywall() {

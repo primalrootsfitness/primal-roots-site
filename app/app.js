@@ -3,7 +3,7 @@
   'use strict';
   var SUPABASE_URL = 'https://rzlobdptknxstdsvgcuu.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_QU2hnK0GW7MYSp15iOwf_g_0eWjtjB5';
-  var COACH = { name: 'Wade', phone: '541-703-8179', email: 'wade@primalroots.fit', bookingLink: 'https://calendar.app.google/3cA5vLPcfc19vx5R9' };
+  var COACH = { name: 'Wade', phone: '541-703-8179', email: 'wade@primalroots.fit', support: 'support@primalroots.fit', bookingLink: 'https://calendar.app.google/3cA5vLPcfc19vx5R9' };
 
   var IS_NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   /* Membership: JOIN_URL is the website join page. PORTAL_URL is the Stripe customer portal login link (Stripe > Settings > Customer portal). */
@@ -838,7 +838,7 @@
     return { active: ['active', 'trialing', 'past_due'].indexOf(m.status) > -1, status: m.status, end: end };
   }
   function manageLine() {
-    if (IS_NATIVE) return '<p class="muted small">Your membership is managed on primalroots.fit, where you joined. To change or cancel it, use the manage link on that page or in any receipt email, and sign in with this same email.</p>';
+    if (IS_NATIVE) return '<div class="card"><p class="label">Change or cancel your membership</p><p class="small" style="margin:4px 0 6px">Your membership is managed on the website where you joined. Go to:</p><p class="selectable" style="margin:0 0 6px;font:600 16px/1.2 var(--mono);user-select:all;-webkit-user-select:all">primalroots.fit/manage</p><p class="small muted" style="margin:0">Sign in there with this same email. The same link is in every receipt email.</p></div>';
     return MEMBER.portalUrl ? '<a class="btn ghost block" href="' + esc(MEMBER.portalUrl) + '" target="_blank" rel="noopener">Manage or cancel membership</a>' : '<p class="muted small">To change or cancel your membership, email ' + COACH.email + '.</p>';
   }
   function memberMe() {
@@ -848,7 +848,7 @@
       (ms && ms.end ? '<p class="small muted" style="margin:6px 0 0">' + (ms.active ? 'Renews ' : 'Ended ') + esc(ms.end) + '</p>' : '') + '</div>' +
       (isElite() ? '<div class="card"><div class="row"><p class="label">Plan</p><span class="chip ok">Elite Complex</span></div><div class="row" style="gap:10px;margin-top:8px"><button class="btn ghost" data-tab="saved" style="flex:1">Saved exercises</button><button class="btn ghost" data-act="equiz" style="flex:1">Retake quiz</button></div></div>'
         : !IS_NATIVE && S.tier === 'library' ? '<div class="card"><p class="label">Elite Complex</p><p style="margin:4px 0 10px">Get a plan built for you: a quick quiz, your training days, daily check-offs, food habits and a morning reminder.</p><a class="btn block" href="' + MEMBER.joinUrl + '#elite">See Elite Complex</a></div>' : '') +
-      manageLine() + '<a class="card tap" href="mailto:' + COACH.email + '" style="text-decoration:none;color:inherit;display:block"><p class="label">Questions?</p><h3>Email ' + COACH.name + '</h3><p class="small muted" style="margin:4px 0 0">' + COACH.email + '</p></a>' +
+      manageLine() + '<a class="card tap" href="mailto:' + COACH.support + '" style="text-decoration:none;color:inherit;display:block"><p class="label">Questions?</p><h3>Email support</h3><p class="small muted" style="margin:4px 0 0">' + COACH.support + '</p></a>' +
       '<button class="btn ghost block" data-act="signout">Sign out</button>' + deleteCard();
   }
   function paywall() {
@@ -864,7 +864,7 @@
     if (!S.confirmDel) return '<p class="small" style="text-align:center;margin-top:18px"><button class="linkbtn" data-act="delacct">Delete my account</button></p>';
     var ms = memberStatus();
     return '<div class="card" style="border-color:#A4471E"><p class="label">Delete account</p><p>This permanently deletes your login and saved exercises. It can\'t be undone.</p>' +
-      (ms && ms.active ? '<p class="small"><b>Cancel your membership first</b> so you aren\'t billed again. ' + (IS_NATIVE ? 'Memberships are managed on the Primal Roots website.' : (MEMBER.portalUrl ? '<a href="' + esc(MEMBER.portalUrl) + '" target="_blank" rel="noopener">Manage membership</a>.' : 'Email ' + COACH.email + ' to cancel.')) + '</p>' : '') +
+      (ms && ms.active ? '<p class="small"><b>Cancel your membership first</b> so you aren\'t billed again. ' + (IS_NATIVE ? 'Go to primalroots.fit/manage to cancel it.' : (MEMBER.portalUrl ? '<a href="' + esc(MEMBER.portalUrl) + '" target="_blank" rel="noopener">Manage membership</a>.' : 'Email ' + COACH.support + ' to cancel.')) + '</p>' : '') +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn ghost" data-act="delcancel">Keep it</button><button class="btn" style="background:#A4471E;border-color:#A4471E" data-act="delconfirm">Delete forever</button></div></div>';
   }
 
@@ -1244,7 +1244,7 @@
         : '<form class="form" id="loginform"><div class="fld"><label for="em">Email</label><input id="em" type="email" autocomplete="email" required placeholder="you@example.com"></div><p class="err" id="lerr" hidden></p><button class="btn block" type="submit">Send sign-in code</button></form>' +
         (S.pwMode ? '<form class="form" id="pwform"><div class="fld"><label for="pem">Email</label><input id="pem" type="email" autocomplete="email" required></div><div class="fld"><label for="ppw">Password</label><input id="ppw" type="password" autocomplete="current-password" required></div><p class="err" id="perr" hidden></p><button class="btn ghost block" type="submit">Sign in with password</button></form>'
           : '<p class="small" style="text-align:center;margin:0"><button class="linkbtn" data-act="pwmode">Sign in with a password instead</button></p>')) +
-      (IS_NATIVE ? '<p class="muted small">Sign in with the email you used to join. Questions? Email ' + COACH.email + '.</p></div>' : '<p class="muted small">Not a member yet? <a href="' + MEMBER.joinUrl + '">Join the Primal Roots library</a> or <a href="/book.html">book a free intro session</a>. Questions? Email ' + COACH.email + '.</p></div>');
+      (IS_NATIVE ? '<p class="muted small">Sign in with the email you used to join. Questions? Email ' + COACH.support + '.</p></div>' : '<p class="muted small">Not a member yet? <a href="' + MEMBER.joinUrl + '">Join the Primal Roots library</a> or <a href="/book.html">book a free intro session</a>. Questions? Email ' + COACH.email + '.</p></div>');
   }
   function title() {
     if (S.role !== 'coach' || S.asMember) { if (S.sub === 'ex') return 'Exercise'; if (S.sub === 'art') return 'Learn'; if (S.sub === 'fam') return 'Exercise'; if (S.asMember || !S.data.client) return (S.access || S.asMember) ? (S.sub === 'equiz' || S.sub === 'eplan' ? 'Your plan' : { plan: 'Today', food: 'Food', library: 'Library', learn: 'Learn', saved: 'Saved', me: 'Account' }[S.tab] || 'Primal Roots') : 'Primal Roots'; if (S.sub === 'workout') return 'Workout'; if (S.sub === 'checkin') return 'Check-in'; if (S.sub === 'addfood') return 'Food log';

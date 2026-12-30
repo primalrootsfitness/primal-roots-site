@@ -838,7 +838,7 @@
     return { active: ['active', 'trialing', 'past_due'].indexOf(m.status) > -1, status: m.status, end: end };
   }
   function manageLine() {
-    if (IS_NATIVE) return '<p class="muted small">Your membership is managed on the Primal Roots website.</p>';
+    if (IS_NATIVE) return MEMBER.portalUrl ? '<a class="btn ghost block" href="' + esc(MEMBER.portalUrl) + '" target="_blank" rel="noopener">Manage or cancel membership</a><p class="muted small" style="margin-top:6px">Opens your membership on primalroots.fit, where you joined. Sign in there with this same email.</p>' : '<p class="muted small">Your membership is managed on primalroots.fit, where you joined.</p>';
     return MEMBER.portalUrl ? '<a class="btn ghost block" href="' + esc(MEMBER.portalUrl) + '" target="_blank" rel="noopener">Manage or cancel membership</a>' : '<p class="muted small">To change or cancel your membership, email ' + COACH.email + '.</p>';
   }
   function memberMe() {
